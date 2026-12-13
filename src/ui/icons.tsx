@@ -119,6 +119,13 @@ export const IconUpload = make('IconUpload', () => (
     <path d="M4.5 16.5v1.2a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3v-1.2" />
   </>
 ));
+export const IconLock = make('IconLock', () => (
+  <>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="3" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    <circle cx="12" cy="15.2" r="1" fill="currentColor" stroke="none" />
+  </>
+));
 export const IconInfo = make('IconInfo', () => (
   <>
     <circle cx="12" cy="12" r="8.5" />
@@ -252,7 +259,7 @@ export const icons = {
   drop: IconDrop, today: IconToday, calendar: IconCalendar, insights: IconInsights, settings: IconSettings,
   plus: IconPlus, check: IconCheck, close: IconClose, 'chevron-left': IconChevronLeft, 'chevron-right': IconChevronRight,
   edit: IconEdit, trash: IconTrash, undo: IconUndo, sync: IconSync, 'cloud-off': IconCloudOff, bell: IconBell,
-  download: IconDownload, upload: IconUpload, info: IconInfo,
+  download: IconDownload, upload: IconUpload, info: IconInfo, lock: IconLock,
   cramps: IconCramps, headache: IconHeadache, bloating: IconBloating, tender: IconTender,
   acne: IconAcne, tired: IconTired, cravings: IconCravings, backache: IconBackache,
   spotting: IconFlowSpotting, light: IconFlowLight, medium: IconFlowMedium, heavy: IconFlowHeavy,

@@ -1,29 +1,18 @@
 import { useState } from 'preact/hooks';
-import { logEnd, logStart, syncNow, updateSettings } from 'src/data/store';
+import { logEnd, logStart, store, syncNow, updateSettings } from 'src/data/store';
 import { addDays, today } from 'src/core/dates';
 import { COPY } from 'src/brand';
 import { IconChevronLeft } from 'src/ui/icons';
+import { Mark } from 'src/ui/Mark';
+import { connectCheck, restoreFromSheet } from 'src/data/connect';
+import { vault } from 'src/security/instance';
+import { PinSetup } from 'src/security/PinSetup';
 import './onboarding.css';
 
 /* TODO(brand.ts): move into COPY.onboarding (see STATUS Requests). */
 const T = { ...COPY.onboarding.ui, todayChip: COPY.common.today, yesterdayChip: COPY.common.yesterday, progress: COPY.onboarding.stepOf };
-const STEPS = 3;
+const STEPS = 4;
 const isSyncUrl = (u: string) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || /^http:\/\/127\.0\.0\.1[:/]/.test(u);
-
-function Mark() {
-  return (
-    <svg class="onb-mark" viewBox="0 0 64 64" role="img" aria-label="Ketchup">
-      <path d="M32 6 C36.5 15 52 27 52 40.5 A20 20 0 0 1 12 40.5 C12 27 27.5 15 32 6Z" fill="var(--primary)" />
-      <path d="M19.6 41 C19.2 35 21.6 30.2 25.4 26" fill="none" stroke="var(--on-primary)" stroke-opacity=".55" stroke-width="3.2" stroke-linecap="round" />
-      <ellipse cx="22.6" cy="46.6" rx="3.2" ry="2.1" fill="var(--on-primary)" opacity=".4" />
-      <ellipse cx="41.4" cy="46.6" rx="3.2" ry="2.1" fill="var(--on-primary)" opacity=".4" />
-      <circle cx="26.6" cy="41.6" r="2.5" fill="var(--on-primary)" />
-      <circle cx="37.4" cy="41.6" r="2.5" fill="var(--on-primary)" />
-      <path d="M28.4 46.6 Q32 50.4 35.6 46.6" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linecap="round" />
-      <path d="M32.6 11.4 C31 5.6 36 2 44.5 3.4 C45 9.6 40 13.6 32.6 11.4Z" fill="var(--success)" />
-    </svg>
-  );
-}
 
 export default function Onboarding() {
   const [step, setStep] = useState(0);
@@ -35,6 +24,8 @@ export default function Onboarding() {
   const [key, setKey] = useState('');
   const [urlErr, setUrlErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [restore, setRestore] = useState(false);
+  const [pinning, setPinning] = useState(false);
   const now = today();
 
   const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); };
@@ -44,29 +35,74 @@ export default function Onboarding() {
     if (withSync && !isSyncUrl(url.trim())) { setUrlErr(COPY.errors.syncUrlInvalid); return; }
     setBusy(true);
     try {
+      if (withSync) {
+        const res = await connectCheck({ url: url.trim(), key: key.trim() });
+        if (res.code !== 'connected') { setUrlErr(res.message); return; }
+      }
       if (date && !unsure && date <= now) {
         await logStart(date);
         const end = addDays(date, len - 1);
         if (end <= now) await logEnd(end);
       }
       await updateSettings({
-        onboarded: true,
         typicalPeriodLength: len,
         ...(withSync ? { syncUrl: url.trim(), syncKey: key.trim() } : {}),
       });
       navigator.vibrate?.(10);
       if (withSync) void syncNow();
+      go(3); // last step: offer the PIN lock
     } finally { setBusy(false); }
   };
-  const skip = async () => { await updateSettings({ onboarded: true }); };
+  const enter = async () => { await updateSettings({ onboarded: true }); };
+  const skip = enter;
+  const doRestore = async () => {
+    if (busy) return;
+    if (!isSyncUrl(url.trim())) { setUrlErr(COPY.errors.syncUrlInvalid); return; }
+    setBusy(true);
+    const res = await restoreFromSheet(store, { url: url.trim(), key: key.trim() });
+    setBusy(false);
+    if (res.code !== 'connected') setUrlErr(res.message);
+  };
 
   const setPreset = (offset: number) => { setUnsure(false); setDate(addDays(now, offset)); };
   const dateOk = unsure || (date !== '' && date <= now);
 
+  if (restore) {
+    return (
+      <div class="onb">
+        <header class="onb-top">
+          <button type="button" class="onb-back" onClick={() => { setRestore(false); setUrlErr(''); }} aria-label={COPY.common.back}><IconChevronLeft size={22} /></button>
+          <span class="onb-back-spacer" />
+        </header>
+        <div class="onb-stage fwd">
+          <section class="onb-pane" aria-labelledby="onb-h">
+            <h1 id="onb-h">{COPY.lock.connect.restoreTitle}</h1>
+            <p class="onb-sub">{COPY.lock.connect.restoreBody}</p>
+            <div class="onb-field">
+              <label for="onb-url">{COPY.settings.syncUrl}</label>
+              <input id="onb-url" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellcheck={false} placeholder={T.urlPh} value={url}
+                aria-invalid={urlErr ? 'true' : undefined} aria-describedby="onb-url-help"
+                onInput={(e) => { setUrl((e.currentTarget as HTMLInputElement).value); setUrlErr(''); }} />
+              <p id="onb-url-help" class={`onb-help ${urlErr ? 'is-err' : ''}`} role={urlErr ? 'alert' : undefined}>{urlErr || COPY.settings.syncUrlHelp}</p>
+            </div>
+            <div class="onb-field">
+              <label for="onb-key">{COPY.settings.syncKey}</label>
+              <input id="onb-key" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellcheck={false} placeholder={T.keyPh} value={key}
+                onInput={(e) => { setKey((e.currentTarget as HTMLInputElement).value); setUrlErr(''); }} />
+            </div>
+          </section>
+        </div>
+        <footer class="onb-foot">
+          <button type="button" class="btn onb-cta" disabled={busy || !url.trim() || !key.trim()} onClick={() => void doRestore()}>{busy ? COPY.lock.connect.checking : COPY.lock.connect.restoreGo}</button>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div class="onb">
       <header class="onb-top">
-        {step > 0 ? (
+        {step > 0 && step < 3 ? (
           <button type="button" class="onb-back" onClick={() => go(step - 1)} aria-label={COPY.common.back}><IconChevronLeft size={22} /></button>
         ) : <span class="onb-back-spacer" />}
         <ol class="onb-dots" role="list" aria-label={T.progress(step + 1, STEPS)}>
@@ -74,13 +110,13 @@ export default function Onboarding() {
             <li key={i} class={i === step ? 'is-now' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined} />
           ))}
         </ol>
-        <button type="button" class="onb-skip" onClick={() => void skip()}>{COPY.common.skip}</button>
+        {step < 3 && <button type="button" class="onb-skip" onClick={() => void skip()}>{COPY.common.skip}</button>}
       </header>
 
       <div class={`onb-stage ${dir === 1 ? 'fwd' : 'back'}`} key={step}>
         {step === 0 && (
           <section class="onb-pane onb-welcome" aria-labelledby="onb-h">
-            <Mark />
+            <Mark class="onb-mark" />
             <h1 id="onb-h" class="display">{T.hi}</h1>
             <p class="onb-lead">{T.promise}</p>
             <p class="onb-sub">{COPY.onboarding.welcomeBody}</p>
@@ -131,11 +167,31 @@ export default function Onboarding() {
             </div>
           </section>
         )}
+
+        {step === 3 && (
+          <section class="onb-pane" aria-labelledby="onb-h">
+            <h1 id="onb-h">{COPY.lock.onboarding.title}</h1>
+            {pinning
+              ? <PinSetup onDone={(pin) => { void vault.setupPin(pin).then(enter); }} />
+              : <p class="onb-sub">{COPY.lock.onboarding.body}</p>}
+          </section>
+        )}
       </div>
 
       <footer class="onb-foot">
-        {step === 0 && <button type="button" class="btn onb-cta" onClick={() => go(1)}>{COPY.onboarding.welcomeCta}</button>}
+        {step === 0 && (
+          <>
+            <button type="button" class="btn onb-cta" onClick={() => go(1)}>{COPY.onboarding.welcomeCta}</button>
+            <button type="button" class="btn btn--quiet onb-cta" onClick={() => setRestore(true)}>{COPY.lock.connect.restore}</button>
+          </>
+        )}
         {step === 1 && <button type="button" class="btn onb-cta" disabled={!dateOk} onClick={() => go(2)}>{COPY.common.next}</button>}
+        {step === 3 && !pinning && (
+          <>
+            <button type="button" class="btn onb-cta" onClick={() => setPinning(true)}>{COPY.lock.onboarding.set}</button>
+            <button type="button" class="btn btn--quiet onb-cta" onClick={() => void enter()}>{COPY.lock.onboarding.later}</button>
+          </>
+        )}
         {step === 2 && (
           <>
             <button type="button" class="btn onb-cta" disabled={busy || !url.trim() || !key.trim()} onClick={() => void finish(true)}>{T.syncConnect}</button>

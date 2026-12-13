@@ -10,7 +10,7 @@ const MOCK = resolve(__dirname, '../../apps-script/mock-server.mjs');
 const hasMock = existsSync(MOCK);
 if (!hasMock) console.warn(`[sync.test] SKIPPED: ${MOCK} does not exist yet (W1b has not delivered the mock server).`);
 
-const KEY = 'test-key';
+const KEY = 'ketchup-test-key-0123456789abcdef';
 let server: import('node:http').Server;
 let url = '';
 let mockState: { periods: Map<string, unknown>; days: Map<string, unknown>; settings: Map<string, unknown> };

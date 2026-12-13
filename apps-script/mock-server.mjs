@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Ketchup mock Apps Script server: same protocol as Code.gs, in memory, zero dependencies.
-// Env: MOCK_PORT (default 8787), APP_KEY (default 'test-key'). Binds 127.0.0.1 only.
+// Env: MOCK_PORT (default 8787), APP_KEY (default below, must be 24+ chars like the real script). Binds 127.0.0.1 only.
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
+const DEFAULT_KEY = 'ketchup-test-key-0123456789abcdef';
+const MIN_KEY_LEN = 24, MAX_FAILS = 10, FAIL_WINDOW_MS = 3600000, LOCK_MS = 3600000, MAX_BODY = 1048576;
 
-export function createMock({ key = 'test-key' } = {}) {
+export function createMock({ key = DEFAULT_KEY, clock = Date.now } = {}) {
   const state = { periods: new Map(), days: new Map(), settings: new Map(), calendar: { calls: [], current: null }, log: [] };
   let lastStamp = '';
   const now = () => {
@@ -18,6 +20,27 @@ export function createMock({ key = 'test-key' } = {}) {
   const s = (v) => (v === null || v === undefined ? '' : String(v));
   const err = (error, message) => ({ ok: false, error, message });
 
+  // Brute-force lockout, same rules as Code.gs: 10 wrong keys in an hour lock every request for an hour.
+  let auth = { n: 0, t0: 0, lockUntil: 0 };
+  const isLocked = () => auth.lockUntil > clock();
+  const lockedReply = () => err('locked', 'Too many wrong tries. Locked for an hour.');
+  function recordFail() {
+    const t = clock();
+    if (!auth.t0 || t - auth.t0 > FAIL_WINDOW_MS || (auth.lockUntil && auth.lockUntil <= t)) auth = { n: 0, t0: t, lockUntil: 0 };
+    auth.n++;
+    state.log.push({ timestamp: new Date(t).toISOString(), action: 'auth_fail', detail: `count=${auth.n}` });
+    if (auth.n >= MAX_FAILS) {
+      auth.lockUntil = t + LOCK_MS;
+      state.log.push({ timestamp: new Date(t).toISOString(), action: 'locked', detail: `after ${auth.n} wrong keys, for 60 min` });
+    }
+  }
+  const timingSafe = (a, b) => {
+    if (typeof a !== 'string') return false;
+    let diff = a.length ^ b.length;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+    return diff === 0;
+  };
+
   function upsert(map, id, row, t) {
     const cur = map.get(id);
     if (cur && cur.updated_at && row.updated_at && row.updated_at < cur.updated_at) return false;
@@ -27,8 +50,12 @@ export function createMock({ key = 'test-key' } = {}) {
 
   function handle(req) {
     if (!req || typeof req !== 'object') return err('bad_request', 'Body must be JSON.');
-    if (typeof req.key !== 'string' || req.key !== key) return err('unauthorized', 'Wrong or missing key.');
+    if (isLocked()) return lockedReply();
+    if (typeof key !== 'string' || key.length < MIN_KEY_LEN) return err('server', 'Run setup() — passphrase not set or too short');
+    if (!timingSafe(req.key, key)) { recordFail(); return err('unauthorized', 'Wrong or missing key.'); }
+    if (auth.n || auth.lockUntil) auth = { n: 0, t0: 0, lockUntil: 0 };
     switch (req.action) {
+      case 'auth.check': return { ok: true };
       case 'ping': return { ok: true, server_time: now(), version: VERSION };
       case 'pull': {
         const since = req.since ? String(req.since) : null;
@@ -90,25 +117,30 @@ export function createMock({ key = 'test-key' } = {}) {
     }
   }
 
+  /** Raw request text in, reply object out: lock check, size limit, JSON parse, then handle(). */
+  function handleRaw(text) {
+    if (isLocked()) return lockedReply();
+    if (typeof text !== 'string' || text.length > MAX_BODY) return err('bad_request', 'Request is empty or too large.');
+    let req;
+    try { req = JSON.parse(text); } catch { return err('bad_request', 'Body must be JSON.'); }
+    return handle(req);
+  }
+
   const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   const server = http.createServer((rq, rs) => {
     const send = (obj) => { rs.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8' }); rs.end(JSON.stringify(obj)); };
     if (rq.method === 'OPTIONS') { rs.writeHead(204, CORS); return rs.end(); }
-    if (rq.method === 'GET') return send({ ok: true, app: 'ketchup', version: VERSION });
+    if (rq.method === 'GET') return send({ ok: true });
     if (rq.method !== 'POST') return send(err('bad_request', 'Use POST.'));
-    let body = '';
-    rq.on('data', (c) => { body += c; });
-    rq.on('end', () => {
-      let req;
-      try { req = JSON.parse(body); } catch { return send(err('bad_request', 'Body must be JSON.')); }
-      send(handle(req));
-    });
+    let body = '', over = false;
+    rq.on('data', (c) => { if (over) return; body += c; if (body.length > MAX_BODY) over = true; });
+    rq.on('end', () => send(handleRaw(over ? 'x'.repeat(MAX_BODY + 1) : body)));
   });
-  return { server, state, handle };
+  return { server, state, handle, handleRaw };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.MOCK_PORT || 8787);
-  const { server } = createMock({ key: process.env.APP_KEY || 'test-key' });
+  const { server } = createMock({ key: process.env.APP_KEY || DEFAULT_KEY });
   server.listen(port, '127.0.0.1', () => console.log(`ketchup mock on http://127.0.0.1:${port}`));
 }

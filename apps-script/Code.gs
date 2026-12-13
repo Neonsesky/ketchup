@@ -4,7 +4,17 @@
  * Run setup() once, then deploy as a Web app (Execute as: Me, Access: Anyone).
  */
 
-var VERSION = '1.0.0';
+var VERSION = '1.1.0';
+
+// Optional: choose your own passphrase instead of a generated one. Put 24+ characters between the quotes,
+// run setup(), then clear it again so the passphrase only lives in Script properties.
+var PRESET_KEY = '';
+
+var MIN_KEY_LEN = 24;        // refuse to serve with a shorter APP_KEY
+var MAX_FAILS = 10;          // wrong keys allowed per window
+var FAIL_WINDOW_MS = 3600000;
+var LOCK_MS = 3600000;       // lockout length once MAX_FAILS is reached
+var MAX_BODY = 1048576;      // 1 MB
 var CAL_NAME = 'Ketchup';
 var TAG_KEY = 'ketchup';
 var DUE_TITLE = 'Ketchup is due';
@@ -27,22 +37,22 @@ function setup() {
     ensureHeaders_(sh, TABS[name]);
   });
   var props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('APP_KEY')) {
-    var key = randomKey_();
+  var existing = props.getProperty('APP_KEY');
+  if (!existing || existing.length < MIN_KEY_LEN) {
+    var key = PRESET_KEY && PRESET_KEY.length >= MIN_KEY_LEN ? PRESET_KEY : randomKey_();
     props.setProperty('APP_KEY', key);
     Logger.log('Your Ketchup APP_KEY (copy it into the app, Settings): ' + key);
-    log_('setup', 'APP_KEY created');
+    log_('setup', existing ? 'APP_KEY replaced (old one was too short)' : 'APP_KEY created');
   } else {
     Logger.log('APP_KEY already exists. Find it in Project Settings → Script Properties.');
   }
   return 'ok';
 }
 
+/** 40 hex characters (160 bits) from two UUIDs, shown in groups of 8. */
 function randomKey_() {
-  var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-  var out = '';
-  for (var i = 0; i < 20; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
-  return out.replace(/(.{5})(?=.)/g, '$1-');
+  var hex = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toLowerCase().slice(0, 40);
+  return hex.replace(/(.{8})(?=.)/g, '$1-');
 }
 
 function ensureHeaders_(sh, wanted) {
@@ -63,22 +73,34 @@ function ensureHeaders_(sh, wanted) {
 // ───────────── HTTP entry points ─────────────
 
 function doGet() {
-  return json_({ ok: true, app: 'ketchup', version: VERSION });
+  return json_({ ok: true });
 }
 
 function doPost(e) {
+  if (isLocked_()) return json_(lockedReply_());
+  var raw = e && e.postData && e.postData.contents;
+  if (typeof raw !== 'string' || raw.length > MAX_BODY) {
+    return json_({ ok: false, error: 'bad_request', message: 'Request is empty or too large.' });
+  }
   var req;
   try {
-    req = JSON.parse((e && e.postData && e.postData.contents) || '');
+    req = JSON.parse(raw);
     if (!req || typeof req !== 'object') throw new Error('not an object');
   } catch (err) {
     return json_({ ok: false, error: 'bad_request', message: 'Body must be JSON.' });
   }
-  if (!authOk_(req.key)) {
+  var expected = PropertiesService.getScriptProperties().getProperty('APP_KEY');
+  if (!expected || expected.length < MIN_KEY_LEN) {
+    return json_({ ok: false, error: 'server', message: 'Run setup() — passphrase not set or too short' });
+  }
+  if (!authOk_(req.key, expected)) {
+    recordFail_();
     return json_({ ok: false, error: 'unauthorized', message: 'Wrong or missing key.' });
   }
+  clearFails_();
   try {
     switch (req.action) {
+      case 'auth.check': return json_({ ok: true });
       case 'ping': return json_({ ok: true, server_time: nowIso_(), version: VERSION });
       case 'pull': return json_(pull_(req));
       case 'push': return json_(withLock_(function () { return push_(req); }));
@@ -87,7 +109,7 @@ function doPost(e) {
     }
   } catch (err) {
     if (err && err.badRequest) return json_({ ok: false, error: 'bad_request', message: err.message });
-    return json_({ ok: false, error: 'server', message: String((err && err.message) || err) });
+    return json_({ ok: false, error: 'server', message: 'Something went wrong in the script. See Executions in Apps Script.' });
   }
 }
 
@@ -95,12 +117,60 @@ function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function authOk_(key) {
-  var expected = PropertiesService.getScriptProperties().getProperty('APP_KEY');
-  if (!expected || typeof key !== 'string' || key.length !== expected.length) return false;
-  var diff = 0;
-  for (var i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ key.charCodeAt(i);
+/** Constant-time compare over the longer of the two strings. */
+function authOk_(key, expected) {
+  if (typeof key !== 'string') return false;
+  var n = Math.max(key.length, expected.length);
+  var diff = key.length ^ expected.length;
+  for (var i = 0; i < n; i++) diff |= (key.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
   return diff === 0;
+}
+
+// ───────────── brute-force lockout (script cache; counts only, never the attempted key) ─────────────
+
+function nowMs_() { return Date.now(); }
+
+function lockedReply_() {
+  return { ok: false, error: 'locked', message: 'Too many wrong tries. Locked for an hour.' };
+}
+
+function authState_() {
+  try {
+    var raw = CacheService.getScriptCache().get('auth_state');
+    var s = raw ? JSON.parse(raw) : null;
+    if (s && typeof s.n === 'number') return s;
+  } catch (e) { /* fall through */ }
+  return { n: 0, t0: 0, lockUntil: 0 };
+}
+
+function saveAuthState_(s) {
+  try { CacheService.getScriptCache().put('auth_state', JSON.stringify(s), 21600); } catch (e) { /* best effort */ }
+}
+
+function isLocked_() { return authState_().lockUntil > nowMs_(); }
+
+function recordFail_() {
+  var lock = LockService.getScriptLock();
+  var held = false;
+  try { lock.waitLock(5000); held = true; } catch (e) { /* count anyway */ }
+  try {
+    var t = nowMs_();
+    var s = authState_();
+    if (!s.t0 || t - s.t0 > FAIL_WINDOW_MS || (s.lockUntil && s.lockUntil <= t)) s = { n: 0, t0: t, lockUntil: 0 };
+    s.n++;
+    var locking = s.n >= MAX_FAILS;
+    if (locking) s.lockUntil = t + LOCK_MS;
+    saveAuthState_(s);
+    log_('auth_fail', 'count=' + s.n);
+    if (locking) log_('locked', 'after ' + s.n + ' wrong keys, for 60 min');
+  } finally {
+    if (held) lock.releaseLock();
+  }
+}
+
+function clearFails_() {
+  var s = authState_();
+  if (s.n || s.lockUntil) saveAuthState_({ n: 0, t0: 0, lockUntil: 0 });
 }
 
 function withLock_(fn) {

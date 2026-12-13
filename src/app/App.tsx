@@ -1,5 +1,7 @@
 import { useEffect } from 'preact/hooks';
-import { ready, settings } from 'src/data/store';
+import { ready, settings, store } from 'src/data/store';
+import { vault } from 'src/security/instance';
+import { LockScreen } from 'src/security/LockScreen';
 import { route } from './router';
 import { applyTheme } from './theme';
 import { TabBar } from './TabBar';
@@ -16,6 +18,9 @@ const SCREENS = { today: Today, calendar: Calendar, insights: Insights, settings
 export function App() {
   useEffect(() => applyTheme(), []);
   useEffect(() => { window.scrollTo(0, 0); }, [route.value]);
+
+  // PIN set: nothing but the lock screen renders until it is opened.
+  if (vault.locked.value && !store.demo) return <LockScreen />;
 
   // Wait for IndexedDB so a returning user never sees a flash of onboarding.
   if (!ready.value) return <div class="boot" aria-busy="true" />;

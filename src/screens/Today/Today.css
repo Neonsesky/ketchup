@@ -15,7 +15,7 @@
 }
 .sync__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
 .sync--off .sync__dot, .sync--offline .sync__dot { background: var(--muted); }
-.sync--error .sync__dot, .sync--unauthorized .sync__dot { background: var(--danger); }
+.sync--error .sync__dot, .sync--unauthorized .sync__dot, .sync--locked .sync__dot { background: var(--danger); }
 .sync--syncing .sync__dot { background: var(--accent); animation: sync-pulse 1s ease-in-out infinite; }
 @keyframes sync-pulse { 50% { opacity: .3; transform: scale(.7); } }
 

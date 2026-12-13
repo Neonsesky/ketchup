@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createMock } from '../mock-server.mjs';
 import { loadGas } from './gas-harness.mjs';
 
-const KEY = 'test-key';
+const KEY = 'ketchup-test-key-0123456789abcdef';
 const period = (id, start, end, updated_at, extra = {}) => ({ id, start, end, source: 'tap', note: '', created_at: '2026-01-01T00:00:00.000Z', updated_at, deleted: false, ...extra });
 const day = (date, updated_at, extra = {}) => ({ date, flow: 'light', symptoms: ['cramps', 'tired'], mood: 'good', note: 'hi', updated_at, deleted: false, ...extra });
 
@@ -155,7 +155,7 @@ describe('mock server extras', () => {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const base = `http://127.0.0.1:${server.address().port}/`;
     const g = await (await fetch(base)).json();
-    assert.deepEqual([g.ok, g.app], [true, 'ketchup']);
+    assert.deepEqual(g, { ok: true });
     const o = await fetch(base, { method: 'OPTIONS' });
     assert.equal(o.status, 204);
     assert.equal(o.headers.get('access-control-allow-origin'), '*');
@@ -167,9 +167,9 @@ describe('mock server extras', () => {
 suite('Code.gs (vm harness)', async () => {
   const g = loadGas();
   assert.equal(g.call({ key: 'x', action: 'ping' }) instanceof Promise, true);
-  assert.equal((await g.call({ key: 'x', action: 'ping' })).error, 'unauthorized'); // before setup: no key set
+  assert.equal((await g.call({ key: 'x', action: 'ping' })).error, 'server'); // before setup: no key set
   g.ctx.setup();
-  assert.match(g.props.APP_KEY, /^[a-z2-9]{5}(-[a-z2-9]{5}){3}$/);
+  assert.match(g.props.APP_KEY, /^[0-9a-f-]{32,}$/);
   assert.ok(g.out.log.some((l) => l.includes(g.props.APP_KEY)));
   g.props.APP_KEY = KEY; // tests use a fixed key
   return {
@@ -194,7 +194,7 @@ describe('Code.gs specifics', () => {
     const key = g.props.APP_KEY;
     g.ctx.setup();
     assert.equal(g.props.APP_KEY, key);
-    assert.deepEqual([g.doGet().ok, g.doGet().app], [true, 'ketchup']);
+    assert.deepEqual(g.doGet(), { ok: true });
     await g.call({ key, action: 'push', ops: [{ kind: 'day', row: day('2026-02-02', '2026-02-02T10:00:00.000Z', { note: 'secret note' }) }] });
     const logText = JSON.stringify(g.sheets.Log.grid);
     assert.ok(logText.includes('push'));

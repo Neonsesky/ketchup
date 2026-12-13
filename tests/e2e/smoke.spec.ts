@@ -13,7 +13,8 @@ test('smoke: first run to export', async ({ page }) => {
   await page.getByRole('button', { name: 'I am not sure' }).click();
   await page.locator('.onb-cta').first().click(); // Next
   for (let i = 0; i < 6 && (await page.locator('.onb-stage').count()); i++) {
-    const cta = page.locator('.onb-cta:not([disabled])').first();
+    const notNow = page.getByRole('button', { name: 'Not now' });
+    const cta = (await notNow.count()) ? notNow : page.locator('.onb-cta:not([disabled])').first();
     await cta.click();
     await page.waitForTimeout(250);
   }

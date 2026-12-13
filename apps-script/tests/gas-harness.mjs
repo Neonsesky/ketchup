@@ -2,6 +2,7 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -56,10 +57,11 @@ function fakeCalendar(name, DAY = 86400000) {
   };
 }
 
-export function loadGas() {
-  const code = fs.readFileSync(path.join(here, '..', 'Code.gs'), 'utf8');
+export function loadGas({ patch = (c) => c } = {}) {
+  const code = patch(fs.readFileSync(path.join(here, '..', 'Code.gs'), 'utf8'));
   const sheets = {};
   const props = {};
+  const cache = {};
   const calendars = [];
   const out = { log: [] };
   const triggers = [];
@@ -79,12 +81,14 @@ export function loadGas() {
         deleteProperty: (k) => { delete props[k]; },
       }),
     },
+    CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: (k) => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: 'json' },
       createTextOutput: (text) => ({ text, setMimeType() { return this; }, getContent() { return text; } }),
     },
     Utilities: {
+      getUuid: () => crypto.randomUUID(),
       formatDate(d) {
         const p = (n) => String(n).padStart(2, '0');
         return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -107,9 +111,11 @@ export function loadGas() {
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(code, ctx, { filename: 'Code.gs' });
+  vm.runInContext('nowMs_ = function () { return __clock === null ? Date.now() : __clock; }', Object.assign(ctx, { __clock: null }));
+  const setNow = (ms) => { ctx.__clock = ms; };
   const call = async (body) => {
     const res = ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } });
     return JSON.parse(res.getContent());
   };
-  return { call, ctx, sheets, calendars, props, triggers, out, doGet: () => JSON.parse(ctx.doGet().getContent()) };
+  return { call, setNow, cache, ctx, sheets, calendars, props, triggers, out, doGet: () => JSON.parse(ctx.doGet().getContent()) };
 }

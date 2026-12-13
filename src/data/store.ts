@@ -8,6 +8,7 @@ import { parseCSV, toCSV } from './csv';
 import { openDB, memoryDB, type DB } from './db';
 import { demoData } from './demo';
 import { Outbox, type Op, type OutboxEntry } from './outbox';
+import { vault } from 'src/security/instance';
 import { backoffDelay, rpc, runSync, type Conn, type PullData, type SyncState } from './sync';
 
 export type { SyncState };
@@ -56,6 +57,8 @@ export function createStore(opts: StoreOptions = {}) {
   const settings = signal<Settings>({ ...DEFAULT_SETTINGS });
   const todayISO = signal<ISODate>(todayFn());
   const syncState = signal<SyncState>('idle');
+  /** The server's own words for why the last sync failed (shown under the friendly line). */
+  const syncMessage = signal('');
   const pending = signal(0);
   const ready = signal(false);
   const undoDepth = signal(0);
@@ -181,7 +184,7 @@ export function createStore(opts: StoreOptions = {}) {
     const ops: Op[] = SYNCED_SETTINGS.filter((k) => k in patch).map((key) => ({ kind: 'setting', key, value: String(settings.value[key]) }));
     if ('syncUrl' in patch || 'syncKey' in patch) {
       failures = 0;
-      if (syncState.value === 'unauthorized' || syncState.value === 'error') syncState.value = 'idle';
+      if (['unauthorized', 'error', 'locked'].includes(syncState.value)) syncState.value = 'idle';
     }
     await enqueue(ops);
     if ('syncUrl' in patch || 'syncKey' in patch) scheduleSync();
@@ -310,16 +313,19 @@ export function createStore(opts: StoreOptions = {}) {
           await applyPull(out.pulled);
           failures = 0;
           syncState.value = 'idle';
+          syncMessage.value = '';
           void calendarSync(c).catch(() => {});
         } else {
           syncState.value = out.state;
-          if (out.state !== 'unauthorized' && opts.autoSync) {
+          syncMessage.value = out.message ?? '';
+          if (out.state !== 'unauthorized' && out.state !== 'locked' && opts.autoSync) {
             failures++;
             retryTimer = setTimeout(() => void syncNow(), backoffDelay(failures));
           }
         }
-      } catch {
+      } catch (e) {
         syncState.value = 'error';
+        syncMessage.value = e instanceof Error && e.message === 'locked' ? 'This phone is locked' : 'Unexpected error while syncing';
       } finally {
         inflight = null;
       }
@@ -363,7 +369,7 @@ export function createStore(opts: StoreOptions = {}) {
       if (document.visibilityState === 'visible') { refreshToday(); void syncNow(); }
     };
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') { refreshToday(); if (syncState.value !== 'unauthorized') void syncNow(); }
+      if (document.visibilityState === 'visible') { refreshToday(); if (syncState.value !== 'unauthorized' && syncState.value !== 'locked') void syncNow(); }
     }, 60000);
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
@@ -376,7 +382,7 @@ export function createStore(opts: StoreOptions = {}) {
 
   return {
     // state
-    periods, days, settings, prediction, syncState, pending, ready, canUndo, todayISO, demo,
+    periods, days, settings, prediction, syncState, syncMessage, pending, ready, canUndo, todayISO, demo,
     // actions
     init, logStart, logEnd, addPast, updatePeriod, removePeriod, removeDay, batch, undo, saveDay, updateSettings, syncNow, exportCSV, importCSV,
     refreshToday, attachBrowserHooks,
@@ -388,16 +394,21 @@ export function createStore(opts: StoreOptions = {}) {
 export type Store = ReturnType<typeof createStore>;
 
 // ---------- default app instance ----------
-const wantsDemo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1';
-export const store: Store = createStore({ demo: wantsDemo, autoSync: true });
+// Demo mode is off whenever a PIN is set, so ?demo=1 can never be used to walk around the lock.
+const wantsDemo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1' && !vault.configured();
+export const store: Store = createStore({ demo: wantsDemo, autoSync: true, ...(wantsDemo ? {} : { db: vault.db }) });
 
 export const {
-  periods, days, settings, prediction, syncState, pending, ready, canUndo, todayISO,
+  periods, days, settings, prediction, syncState, syncMessage, pending, ready, canUndo, todayISO,
   logStart, logEnd, addPast, updatePeriod, removePeriod, removeDay, batch, undo, saveDay, updateSettings, syncNow, exportCSV, importCSV,
 } = store;
 
 /** Call once at startup (main.tsx). */
 export function initStore(): Promise<void> {
   store.attachBrowserHooks();
-  return store.init();
+  if (store.demo || !vault.locked.value) return store.init();
+  // PIN set: the data is ciphertext until the lock screen has the key. Load the moment it opens.
+  return new Promise((resolve) => {
+    const stop = vault.locked.subscribe((l) => { if (!l) { queueMicrotask(() => stop()); void store.init().then(resolve); } });
+  });
 }

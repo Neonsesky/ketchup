@@ -1,0 +1,40 @@
+/* Hallmark · custom direction "Diner Counter" · genre: playful · posture: committed · Bagel Fat One + Figtree · tomato on cream · signature: the Day-N dial numeral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the palette stays close to one red so the mustard accent carries all the variety; kept on purpose */
+/* App lock: lock screen, PIN pad, privacy cover. Tokens only. */
+.lock {
+  position: fixed; inset: 0; z-index: 400; background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2);
+  padding: calc(var(--sp-6) + var(--safe-t)) var(--gutter) calc(var(--sp-6) + var(--safe-b));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.lock-mark { flex: none; }
+.lock-title { font-size: var(--fs-xl); color: var(--primary-ink); text-align: center; }
+.lock-forgot { margin-top: var(--sp-2); }
+
+.pin-entry { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); width: 100%; }
+.pin { display: flex; flex-direction: column; align-items: center; gap: var(--sp-5); }
+.pin-lead { color: var(--ink-2); text-align: center; max-width: 34ch; }
+.pin-msg { min-height: 1.5em; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); text-align: center; }
+.pin-msg.is-err { color: var(--danger); }
+
+.pin-dots { display: flex; gap: var(--sp-3); height: 20px; align-items: center; }
+.pin-dots span { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ink-2); transition: background-color var(--dur-1), box-shadow var(--dur-1), transform var(--dur-2) var(--ease-spring); }
+.pin-dots span.is-on { background: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); transform: scale(1.12); }
+.pin-dots.is-shake { animation: pin-shake 420ms var(--ease-out); }
+@keyframes pin-shake { 15% { transform: translateX(-10px); } 35% { transform: translateX(9px); } 55% { transform: translateX(-6px); } 75% { transform: translateX(4px); } }
+
+.pin-keys { display: grid; grid-template-columns: repeat(3, 64px); gap: var(--sp-4); justify-content: center; }
+.pin-key, .pin-key-slot { width: 64px; height: 64px; }
+.pin-key { border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-1), inset 0 0 0 1.5px var(--line); font-size: var(--fs-xl); color: var(--ink); display: grid; place-items: center; touch-action: manipulation; transition: background-color var(--dur-1), transform var(--dur-1); }
+.pin-key:active:not(:disabled) { background: var(--surface-2); transform: scale(.94); }
+.pin-key:disabled { opacity: .4; }
+.pin-key--del, .pin-key--bio { background: transparent; box-shadow: none; color: var(--ink-2); }
+.pin-key-slot { display: grid; place-items: center; }
+.pin-next { min-width: 220px; margin-top: var(--sp-2); }
+.pin-btns { display: flex; gap: var(--sp-3); justify-content: flex-end; flex-wrap: wrap; margin-top: var(--sp-4); }
+@media (prefers-reduced-motion: reduce) { .pin-dots.is-shake { animation: none; box-shadow: 0 0 0 2px var(--danger); border-radius: var(--r-pill); padding: 0 var(--sp-2); } .pin-key, .pin-dots span { transition: none; } }
+@media (max-height: 640px) { .lock { justify-content: flex-start; } .lock-mark { width: 52px; height: 52px; } }
+
+/* iOS app-switcher snapshot: a plain brand-coloured sheet, nothing readable. */
+#privacy-cover { position: fixed; inset: 0; z-index: 1000; background: var(--primary); display: none; }
+#privacy-cover.is-on { display: block; }

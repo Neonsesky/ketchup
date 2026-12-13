@@ -6,7 +6,10 @@ import { App } from 'src/app/App';
 import { showToast } from 'src/app/toast';
 import { COPY } from 'src/brand';
 import { initStore } from 'src/data/store';
+import { installPrivacy } from 'src/security/privacy';
+import 'src/security/pin.css';
 
+installPrivacy();
 initStore();
 render(<App />, document.getElementById('app')!);
 

@@ -1,12 +1,13 @@
 import type { DayLog, Period } from 'src/core/types';
 import type { Outbox, OutboxEntry } from './outbox';
 
-export type SyncState = 'idle' | 'syncing' | 'offline' | 'error' | 'unauthorized';
+export type SyncState = 'idle' | 'syncing' | 'offline' | 'error' | 'unauthorized' | 'locked';
 
 export const TIMEOUT_MS = 15000;
 export const BATCH = 100;
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; kind: 'offline' | 'unauthorized' | 'error'; message: string };
+export type FailKind = 'offline' | 'unauthorized' | 'locked' | 'error';
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; kind: FailKind; message: string; code?: string };
 
 type Fetch = typeof fetch;
 export interface Conn { url: string; key: string; fetch?: Fetch; timeoutMs?: number }
@@ -28,8 +29,10 @@ export async function rpc<T = Record<string, unknown>>(conn: Conn, action: strin
     let json: { ok?: boolean; error?: string; message?: string } & Record<string, unknown>;
     try { json = await res.json(); } catch { return { ok: false, kind: 'error', message: 'Bad response from server' }; }
     if (json.ok) return { ok: true, data: json as T };
-    if (json.error === 'unauthorized') return { ok: false, kind: 'unauthorized', message: json.message ?? 'unauthorized' };
-    return { ok: false, kind: 'error', message: json.message ?? json.error ?? 'Server error' };
+    const message = json.message ?? json.error ?? 'Server error';
+    if (json.error === 'unauthorized') return { ok: false, kind: 'unauthorized', message, code: json.error };
+    if (json.error === 'locked') return { ok: false, kind: 'locked', message, code: json.error };
+    return { ok: false, kind: 'error', message, code: json.error };
   } catch (e) {
     return { ok: false, kind: 'offline', message: e instanceof Error ? e.message : 'offline' };
   } finally {
@@ -58,12 +61,12 @@ export async function runSync(conn: Conn, outbox: Outbox, since: string | null):
     const batch: OutboxEntry[] = outbox.all().slice(0, BATCH);
     if (batch.length === 0) break;
     const r = await rpc(conn, 'push', { ops: batch.map((e) => e.op) });
-    if (!r.ok) return { state: r.kind === 'offline' ? 'offline' : r.kind === 'unauthorized' ? 'unauthorized' : 'error', message: r.message, pushed };
+    if (!r.ok) return { state: r.kind === 'error' ? 'error' : r.kind, message: r.message, pushed };
     await outbox.ack(batch);
     pushed += batch.length;
   }
   const pull = await rpc<PullData>(conn, 'pull', { since });
-  if (!pull.ok) return { state: pull.kind === 'offline' ? 'offline' : pull.kind === 'unauthorized' ? 'unauthorized' : 'error', message: pull.message, pushed };
+  if (!pull.ok) return { state: pull.kind === 'error' ? 'error' : pull.kind, message: pull.message, pushed };
   return { state: 'idle', pulled: pull.data, pushed };
 }
 

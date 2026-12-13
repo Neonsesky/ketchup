@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { exportCSV, importCSV, periods, days, pending, settings, syncNow, syncState, undo, updateSettings, store } from 'src/data/store';
+import { exportCSV, importCSV, periods, days, pending, settings, syncMessage, syncNow, syncState, undo, updateSettings, store } from 'src/data/store';
 import { openDB } from 'src/data/db';
 import { parseCSV, type ParsedCSV } from 'src/data/csv';
 import { today } from 'src/core/dates';
 import { COPY, BRAND } from 'src/brand';
-import { Icon, IconCheck, IconChevronRight, IconDownload, IconInfo, IconSync, IconTrash, IconUpload } from 'src/ui/icons';
+import { Icon, IconCheck, IconChevronRight, IconDownload, IconInfo, IconLock, IconSync, IconTrash, IconUpload } from 'src/ui/icons';
 import pkg from '../../../package.json';
 import { Sheet } from 'src/app/Sheet';
+import { connectCheck } from 'src/data/connect';
+import { vault } from 'src/security/instance';
+import { PinSetup } from 'src/security/PinSetup';
+import { PinPrompt } from 'src/security/PinPrompt';
+import { biometricAvailable, enrollBiometric } from 'src/security/biometric';
+import type { LockAfter } from 'src/security/vault';
 import { InstallBody, useInstall } from './install';
 import './settings.css';
 
@@ -113,7 +119,12 @@ export default function Settings() {
   const [key, setKey] = useState(s.syncKey);
   const [urlErr, setUrlErr] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [sheet, setSheet] = useState<null | 'how' | 'install' | 'erase' | 'import'>(null);
+  const [sheet, setSheet] = useState<null | 'how' | 'install' | 'erase' | 'import' | 'pin-new' | 'pin-off' | 'pin-old' | 'pin-change' | 'pin-reveal'>(null);
+  const [oldPin, setOldPin] = useState('');
+  const [bioAvail, setBioAvail] = useState(false);
+  const [verdict, setVerdict] = useState<{ text: string; ok: boolean } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const lock = vault.cfg.value;
   const [eraseStep, setEraseStep] = useState(1);
   const [note, setNote] = useState<{ text: string; undo?: number } | null>(null);
   const [preview, setPreview] = useState<{ text: string; parsed: ParsedCSV } | null>(null);
@@ -121,6 +132,7 @@ export default function Settings() {
   const [, tick] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const install = useInstall();
+  useEffect(() => { void biometricAvailable().then(setBioAvail); }, []);
 
   // keep drafts in step when settings load/change from elsewhere (e.g. after init)
   useEffect(() => { setUrl(s.syncUrl); setKey(s.syncKey); }, [s.syncUrl, s.syncKey]);
@@ -134,10 +146,16 @@ export default function Settings() {
     const u = url.trim();
     if (!isSyncUrl(u)) { setUrlErr(COPY.errors.syncUrlInvalid); return; }
     setUrlErr('');
+    setChecking(true);
+    setVerdict(null);
+    const res = await connectCheck({ url: u, key: key.trim() });
+    setChecking(false);
+    setVerdict({ text: res.message, ok: res.code === 'connected' });
+    if (res.code !== 'connected') return;
     await updateSettings({ syncUrl: u, syncKey: key.trim() });
     await syncNow();
   };
-  const disconnect = async () => { await updateSettings({ syncUrl: '', syncKey: '', remindersOn: false }); setUrl(''); setKey(''); };
+  const disconnect = async () => { await updateSettings({ syncUrl: '', syncKey: '', remindersOn: false }); setUrl(''); setKey(''); setVerdict(null); setShowKey(false); };
 
   const statusText = () => {
     if (!configured) return COPY.sync.notConfigured;
@@ -213,6 +231,7 @@ export default function Settings() {
             {configured && st === 'idle' && s.lastSyncAt ? <><strong>{T.connected}.</strong> {statusText()}</> : statusText()}
             {configured && pending.value > 0 && <span class="set-status-sub">{COPY.sync.pending(pending.value)}</span>}
             {st === 'unauthorized' && <span class="set-status-sub">{COPY.sync.unauthorizedHelp}</span>}
+            {configured && (st === 'error' || st === 'locked' || st === 'unauthorized') && syncMessage.value && <span class="set-status-sub">{COPY.sync.reasonLabel}: {syncMessage.value}</span>}
           </span>
         </div>
         <div class="set-field">
@@ -227,23 +246,48 @@ export default function Settings() {
           <div class="set-input-wrap">
             <input id="set-key" type={(showKey ? 'text' : 'password') as 'password'} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellcheck={false} placeholder={T.keyPh} value={key}
               aria-describedby="set-key-help" onInput={(e) => setKey((e.currentTarget as HTMLInputElement).value)} />
-            <button type="button" class="set-reveal" onClick={() => setShowKey(!showKey)} aria-pressed={showKey}>{showKey ? 'Hide' : 'Show'}</button>
+            <button type="button" class="set-reveal" onClick={() => { if (showKey) setShowKey(false); else if (lock) setSheet('pin-reveal'); else setShowKey(true); }} aria-pressed={showKey}>{showKey ? 'Hide' : 'Show'}</button>
           </div>
           <p id="set-key-help" class="set-help">{COPY.settings.syncKeyHelp}</p>
         </div>
+        {(verdict || checking) && <p class={`set-help set-verdict ${verdict && !verdict.ok ? 'is-err' : ''}`} role="status">{checking ? COPY.lock.connect.checking : verdict?.text}</p>}
         <div class="set-btns">
           {configured && !dirty ? (
             <button type="button" class="btn" onClick={() => void syncNow()} disabled={st === 'syncing'}>
               <IconSync size={20} class={st === 'syncing' ? 'is-spin' : ''} /> {COPY.settings.syncNow}
             </button>
           ) : (
-            <button type="button" class="btn" onClick={() => void connect()} disabled={!url.trim() || !key.trim() || st === 'syncing'}>
+            <button type="button" class="btn" onClick={() => void connect()} disabled={!url.trim() || !key.trim() || st === 'syncing' || checking}>
               {configured ? T.saveAndSync : T.connect}
             </button>
           )}
           {configured && <button type="button" class="btn btn--quiet" onClick={() => void disconnect()}>{COPY.settings.syncDisconnect}</button>}
         </div>
         <ActionRow icon={<IconInfo size={22} />} title={T.howTo} help={COPY.settings.syncSetupHint} onClick={() => setSheet('how')} />
+      </Group>
+
+      <Group id="g-lock" title={COPY.lock.settings.group}>
+        <Row icon="lock" title={COPY.lock.settings.toggle} help={store.demo ? COPY.lock.settings.demoNote : COPY.lock.settings.toggleHelp} id="h-lock">
+          <Switch on={!!lock} disabled={store.demo} onChange={(v) => setSheet(v ? 'pin-new' : 'pin-off')} label={COPY.lock.settings.toggle} describedBy="h-lock" />
+        </Row>
+        {lock && (<>
+          <ActionRow icon={<IconLock size={22} />} title={COPY.lock.settings.change} onClick={() => setSheet('pin-old')} />
+          <div class="set-row set-row--stack">
+            <span class="set-row-title" id="lock-after-l">{COPY.lock.settings.after}</span>
+            <Segmented label={COPY.lock.settings.after} value={String(lock.after)} onChange={(v) => vault.setAfter(Number(v) as LockAfter)}
+              options={[0, 60, 300].map((n) => ({ v: String(n), label: COPY.lock.settings.afterOptions[n as 0 | 60 | 300] }))} />
+          </div>
+          {bioAvail && (
+            <Row title={COPY.lock.settings.bio} help={COPY.lock.settings.bioHelp} id="h-bio">
+              <Switch on={!!lock.bio} label={COPY.lock.settings.bio} describedBy="h-bio" onChange={async (v) => {
+                if (!v) { vault.setBio(null); return; }
+                const id = await enrollBiometric();
+                if (id) vault.setBio(id); else setNote({ text: COPY.lock.settings.bioFail });
+              }} />
+            </Row>
+          )}
+          <ActionRow icon={<IconLock size={22} />} title={COPY.lock.settings.lockNow} onClick={() => vault.lock()} />
+        </>)}
       </Group>
 
       <Group id="g-remind" title={COPY.settings.reminders}>
@@ -310,6 +354,23 @@ export default function Settings() {
         </div>
         <ActionRow icon={<IconInfo size={22} />} title={COPY.settings.replayIntro} onClick={() => void updateSettings({ onboarded: false })} />
       </Group>
+
+      <Sheet open={sheet === 'pin-new' || sheet === 'pin-change'} title={COPY.lock.setupTitle} onClose={closeSheet}>
+        {(sheet === 'pin-new' || sheet === 'pin-change') && (
+          <PinSetup onDone={(pin) => {
+            const done = sheet === 'pin-new'
+              ? vault.setupPin(pin).then(() => COPY.lock.settings.on)
+              : vault.changePin(oldPin, pin).then(() => COPY.lock.settings.changed);
+            void done.then((text) => { setNote({ text }); setOldPin(''); closeSheet(); });
+          }} />
+        )}
+      </Sheet>
+      <PinPrompt open={sheet === 'pin-off'} title={COPY.lock.settings.offTitle} onClose={closeSheet}
+        check={(p) => vault.removePin(p)} onOk={() => { setNote({ text: COPY.lock.settings.off }); closeSheet(); }} />
+      <PinPrompt open={sheet === 'pin-old'} title={COPY.lock.settings.oldTitle} onClose={closeSheet}
+        onOk={(p) => { setOldPin(p); setSheet('pin-change'); }} />
+      <PinPrompt open={sheet === 'pin-reveal'} title={COPY.lock.settings.revealTitle} onClose={closeSheet}
+        onOk={() => { setShowKey(true); closeSheet(); }} />
 
       <Sheet open={sheet === 'how'} title={T.howToTitle} onClose={closeSheet}>
           <p class="set-sheet-lead">{T.howToIntro}</p>
