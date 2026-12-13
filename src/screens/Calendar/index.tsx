@@ -38,7 +38,8 @@ export default function Calendar() {
 
   const ps = periods.value;
   const sets = settings.value;
-  const logged = useMemo(() => loggedRanges(ps, today), [ps, today]);
+  const avgPeriod = prediction.value.avgPeriod ?? sets.typicalPeriodLength;
+  const logged = useMemo(() => loggedRanges(ps, today, avgPeriod), [ps, today, avgPeriod]);
   const proj = useMemo(() => projections(prediction.value, sets, today), [prediction.value, sets, today]);
   const logDates = useMemo(() => new Set(days.value.map((d) => d.date)), [days.value]);
 
@@ -48,7 +49,7 @@ export default function Calendar() {
   })() : null;
 
   const ctx: GridCtx = {
-    periods: ps, logged, proj, showFertile: sets.showFertile, today, logDates, pick, pickMode: picking, focus,
+    periods: ps, logged, proj, showFertile: sets.showFertile, today, avgPeriod, logDates, pick, pickMode: picking, focus,
     onHover: (d) => picking && pickA && setHover(d),
     onTap: (d) => {
       setFocus(d);

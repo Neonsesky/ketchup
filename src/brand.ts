@@ -39,6 +39,7 @@ export const COPY = {
     startedToast: 'Logged. Take it easy today.',
     dayWord: 'Day',
     ofYourPeriod: 'of your period',
+    lastDay: 'Last day today',
     periodLasts: (n: number) => `Usually lasts about ${n} days`,
     emptyTitle: 'Nothing logged yet',
     emptyLine: 'Your first one sets everything going.',
@@ -77,6 +78,13 @@ export const COPY = {
     ovulationAround: (d: string) => `Ovulation around ${d}`,
     fertileDisclaimer: 'Estimate only — not birth control.',
     daySaved: 'Day saved',
+  },
+
+  stale: {
+    title: 'Did your last period end?',
+    body: (d: string) => `It started ${d}.`,
+    endedAround: (d: string) => `Ended around ${d}`,
+    pickEnd: 'Pick end date',
   },
 
   late: {

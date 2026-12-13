@@ -10,6 +10,6 @@
 @keyframes screen-in { from { opacity: 0; } to { opacity: 1; } }
 
 @media (min-width: 900px) {
-  .shell { padding-left: 240px; }
+  .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
   .shell__main { padding-top: var(--sp-10); padding-bottom: var(--sp-16); }
 }

@@ -1,10 +1,11 @@
 import { useRef, useState } from 'preact/hooks';
 import { BRAND, COPY } from 'src/brand';
+import { staleOpenPeriod } from 'src/core/predict';
 import { addDays, diffDays, fmtLong, fmtShort, parts } from 'src/core/dates';
 import type { ISODate } from 'src/core/types';
-import { periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
+import { logEnd, periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
 import { go } from 'src/app/router';
-import { haptic } from 'src/app/toast';
+import { haptic, showToast } from 'src/app/toast';
 import { CycleDial } from 'src/ui/CycleDial';
 import { IconCheck, IconDrop, IconInfo } from 'src/ui/icons';
 import { LogSheet, type LogMode } from './LogSheet';
@@ -51,6 +52,14 @@ export default function Today() {
   const cycleLen = Math.round(p.avgCycle ?? s.typicalCycleLength);
   const periodLen = Math.round(p.avgPeriod ?? s.typicalPeriodLength);
   const hour = new Date().getHours();
+  const stale = staleOpenPeriod(list, periodLen, today);
+  const staleEnd = stale ? addDays(stale.start, periodLen - 1) : null;
+  const endStale = async () => {
+    if (!stale || !staleEnd) return;
+    haptic();
+    const t = await logEnd(staleEnd);
+    showToast(COPY.toast.endedOn(fmtShort(staleEnd)), { undo: t });
+  };
 
   // centre copy
   const daysToNext = p.nextStart ? diffDays(today, p.nextStart) : null;
@@ -60,7 +69,11 @@ export default function Today() {
     else {
       big = p.cycleDay;
       if (p.lateBy > 0) line = COPY.late.title(p.lateBy);
-      else if (daysToNext !== null) { line = COPY.today.nextIn(daysToNext); if (p.windowStart && p.windowEnd) sub = range(p.windowStart, p.windowEnd); }
+      else if (daysToNext !== null) {
+        line = last?.end === today ? T.lastDay : COPY.today.nextIn(daysToNext);
+        if (last?.end === today) sub = COPY.today.nextIn(daysToNext);
+        else if (p.windowStart && p.windowEnd) sub = range(p.windowStart, p.windowEnd);
+      }
     }
   }
   const fertileLine = (() => {
@@ -122,7 +135,18 @@ export default function Today() {
         )}
       </section>
 
-      {!open && p.lateBy > 0 && !empty && (
+      {stale && staleEnd && (
+        <section class="card late" aria-live="polite">
+          <h2>{COPY.stale.title}</h2>
+          <p>{COPY.stale.body(fmtShort(stale.start))}</p>
+          <div class="late__actions">
+            <button class="btn btn--secondary" onClick={() => void endStale()}>{COPY.stale.endedAround(fmtShort(staleEnd))}</button>
+            <button class="btn btn--quiet" onClick={() => show('end')}>{COPY.stale.pickEnd}</button>
+          </div>
+        </section>
+      )}
+
+      {!open && !stale && p.lateBy > 0 && !empty && (
         <section class="card late" aria-live="polite">
           <h2>{COPY.late.title(p.lateBy)}</h2>
           <p>{p.lateBy >= 14 ? COPY.late.bodyLong : COPY.late.body}</p>
@@ -140,7 +164,7 @@ export default function Today() {
 
       <QuickLog />
 
-      <LogSheet mode={lastMode} open={sheet !== null} onClose={() => setSheet(null)} min={lastMode === 'end' ? open?.start : null} />
+      <LogSheet mode={lastMode} open={sheet !== null} onClose={() => setSheet(null)} min={lastMode === 'end' ? (open ?? stale)?.start : null} />
     </div>
   );
 }

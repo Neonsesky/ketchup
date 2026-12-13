@@ -11,6 +11,7 @@ export interface GridCtx {
   proj: Projection;
   showFertile: boolean;
   today: ISODate;
+  avgPeriod: number;
   logDates: Set<ISODate>;
   pick: Range | null; // live range in add-past mode
   pickMode: boolean;
@@ -31,7 +32,7 @@ function kindOf(c: GridCtx, d: ISODate): Kind {
 export function dayLabel(c: GridCtx, d: ISODate): string {
   const p = parts(d);
   const extra: string[] = [];
-  const n = periodDayNumber(c.periods, d, c.today);
+  const n = periodDayNumber(c.periods, d, c.today, c.avgPeriod);
   if (n) extra.push(COPY.calendar.periodDay(n));
   else if (inRange(c.proj.period, d)) extra.push(COPY.calendar.predicted);
   if (c.showFertile && c.proj.ovulation.includes(d)) extra.push(COPY.calendar.ovulation);

@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { COPY } from 'src/brand';
 import { diffDays, fmtShort } from 'src/core/dates';
 import type { DayLog, ISODate, Period } from 'src/core/types';
-import { batch, days, logStart, removeDay, saveDay, todayISO, updatePeriod } from 'src/data/store';
+import { batch, days, logStart, prediction, removeDay, saveDay, settings, todayISO, updatePeriod } from 'src/data/store';
 import { showToast } from 'src/app/toast';
 import { blankDay, DayEditor, sameDay } from 'src/ui/DayEditor';
 import { inRange, periodOn, type Projection } from './helpers';
@@ -16,7 +16,7 @@ export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props
   const [draft, setDraft] = useState<DayLog>(existing);
   const dirty = !sameDay(draft, existing);
   const future = date > today;
-  const p = periodOn(periods, date, today);
+  const p = periodOn(periods, date, today, prediction.value.avgPeriod ?? settings.value.typicalPeriodLength);
   const label = p
     ? LOC.periodDayN(diffDays(p.start, date) + 1)
     : inRange(proj.period, date) ? LOC.expected

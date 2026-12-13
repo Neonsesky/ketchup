@@ -77,3 +77,11 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Bugs fixed: (1) forgotten-end period (open 40 d): dial painted the whole ring as period; Today now passes start + avgPeriod - 1 as the assumed end (test added in dial.test.ts). (2) screen-in animation used fill-mode both, which left opacity 0 in the first paint and made Lighthouse report NO_FCP intermittently; now backwards (same for onboarding).
 - Left: after "It's over" on the same day the hero button still reads "It's over" (period counts as ongoing while end >= today); tapping again is idempotent. Calendar shows a stale open period as logged through today.
 - Tests: tsc clean, vitest 138 pass, playwright 1 pass (tests/e2e/smoke.spec.ts, headless), build green, JS 44 KB gz.
+
+## W3d Final fixes
+- Ongoing = `end === null` (and not forgotten). predict.currentPeriod no longer treats end >= today as current, so after "It's over" the hero returns to "Ketchup's here" and the dial says "Last day today" (COPY.today.ui.lastDay) with "Due in N days" beneath.
+- Stale open period (end null, older than avgPeriod+3): calendar draws start..start+avg-1 (helpers.periodEnd, shared by grid/labels/day sheet); Today shows the card "Did your last period end? It started Dec 1." with "Ended around <date>" (logEnd at start+avg-1, undo toast) and "Pick end date" (end sheet, min = start). New `staleOpenPeriod()` in predict.ts; COPY.stale.
+- Desktop rail: `.tabbar` is now sticky, 100dvh, in a 240px/1fr grid. Verified headless at 1280x1400 and 1280x2400 incl. scrolled (shots/final/rail-*.png, shots/rail.mjs): rail height == viewport, top 0. final.mjs grows the viewport for desktop full-page shots (100dvh would otherwise be 800).
+- Tests: tsc clean; vitest 143 pass (new: ongoing/stale in predict, calendar stale ranges; two old assertions flipped to the new rule); playwright 2 pass (smoke asserts hero + "Last day today" after ending; new stale-card flow); build green, JS 44.3 KB gz; sloplint --scope app: 0 FAIL, 5 WARN (all pre-existing kinds).
+- Screenshots refreshed: shots/final/today-*, calendar-*, plus today-stale-dark-320 / calendar-stale-dark-320.
+- Gap: Calendar periods list row still reads "Dec 1 – now · Day 13 · still going" for a stale open period (PeriodsList, not changed). No real-device check.

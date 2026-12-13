@@ -137,10 +137,10 @@ describe('predict: open and forgotten periods', () => {
     expect(p.periodDay).toBe(3);
     expect(p.cycleDay).toBe(3);
   });
-  it('closed period containing today is current too', () => {
+  it('closed period (end set) is never current, even if today is inside it', () => {
     const p = predict([mk('2026-02-05', '2026-02-09')], settings, '2026-02-06');
-    expect(p.currentPeriod).not.toBeNull();
-    expect(p.periodDay).toBe(2);
+    expect(p.currentPeriod).toBeNull();
+    expect(p.periodDay).toBeNull();
   });
   it('period ended in the past is not current', () => {
     const p = predict([mk('2026-02-05', '2026-02-09')], settings, '2026-02-10');
@@ -202,5 +202,28 @@ describe('predict: late, fertile', () => {
     const p = predict([], settings, '2026-04-01');
     expect(p.fertileStart).toBeNull();
     expect(p.ovulation).toBeNull();
+  });
+});
+
+describe('predict: ongoing = no end date', () => {
+  const base = series('2026-01-01', [28, 28]);
+  it('period ended today is no longer current', () => {
+    const open = mk('2026-03-01', null);
+    expect(predict([...base, open], settings, '2026-03-03').currentPeriod?.id).toBe(open.id);
+    const ended = mk('2026-03-01', '2026-03-03');
+    const p = predict([...base, ended], settings, '2026-03-03');
+    expect(p.currentPeriod).toBeNull();
+    expect(p.periodDay).toBeNull();
+    expect(p.cycleDay).toBe(3);
+  });
+  it('same-day start+end is not ongoing', () => {
+    expect(predict([mk('2026-03-03', '2026-03-03')], settings, '2026-03-03').currentPeriod).toBeNull();
+  });
+  it('forgotten-open period is not current and is reported stale', async () => {
+    const { staleOpenPeriod } = await import('src/core/predict');
+    const open = mk('2026-03-03', null);
+    expect(predict([open], settings, '2026-03-20').currentPeriod).toBeNull();
+    expect(staleOpenPeriod([open], 5, '2026-03-20')?.id).toBe(open.id);
+    expect(staleOpenPeriod([open], 5, '2026-03-08')).toBeNull();
   });
 });

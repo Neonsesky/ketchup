@@ -37,7 +37,7 @@ describe('store basics', () => {
     await s.logStart('2026-03-08');
     await s.logEnd('2026-03-10');
     expect(s.periods.value[0].end).toBe('2026-03-10');
-    expect(s.prediction.value.currentPeriod).not.toBeNull(); // ends today, still day 3
+    expect(s.prediction.value.currentPeriod).toBeNull(); // has an end date, so no longer ongoing
   });
   it('logEnd with nothing open is a no-op', async () => {
     const s = mkStore();

@@ -23,7 +23,7 @@
 @media (hover: hover) and (pointer: fine) { .tab:not(.tab--on):hover { color: var(--ink); } }
 
 @media (min-width: 900px) {
-  .tabbar { top: 0; right: auto; bottom: 0; width: 240px; padding: var(--sp-8) var(--sp-4); border-top: 0; border-right: 1px solid var(--line); }
+  .tabbar { position: sticky; top: 0; left: auto; right: auto; bottom: auto; height: 100vh; height: 100dvh; box-sizing: border-box; width: 240px; padding: var(--sp-8) var(--sp-4); border-top: 0; border-right: 1px solid var(--line); }
   .tabbar__brand { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) var(--sp-8); color: var(--primary); }
   .tabbar__brand .display { font-size: var(--fs-xl); color: var(--ink); }
   .tabbar__list { flex-direction: column; height: auto; gap: var(--sp-1); max-width: none; }

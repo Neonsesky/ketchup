@@ -21,7 +21,12 @@ for (const theme of ['light', 'dark']) for (const [w, h] of widths) for (const m
   for (const s of screens) {
     await page.evaluate((r) => { location.hash = '/' + r; }, s);
     await page.waitForTimeout(1300);
+    if (w >= 900) { // sticky rail is 100dvh: grow the viewport to the page height so the full-page shot matches a tall window
+      const full = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width: w, height: Math.max(h, full) }); await page.waitForTimeout(200);
+    }
     await page.screenshot({ path: `shots/final/${s}-${mode}-${theme}-${w}.png`, fullPage: true });
+    if (w >= 900) await page.setViewportSize({ width: w, height: h });
   }
   await ctx.close();
 }

@@ -9,11 +9,18 @@ export interface Range { start: ISODate; end: ISODate }
 
 export const inRange = (rs: Range[], d: ISODate): Range | undefined => rs.find((r) => r.start <= d && d <= r.end);
 
-/** Live periods as inclusive ranges. An open period runs up to today (or its own start day). */
-export function loggedRanges(periods: Period[], todayISO: ISODate): Range[] {
+/** Last day a period covers. Open: runs to today, unless forgotten (older than avg + 3 days), then start + avg - 1 like predict. */
+export function periodEnd(p: Period, todayISO: ISODate, avgPeriod = 5): ISODate {
+  if (p.end !== null) return p.end;
+  if (diffDays(p.start, todayISO) > avgPeriod + 3) return addDays(p.start, avgPeriod - 1);
+  return todayISO > p.start ? todayISO : p.start;
+}
+
+/** Live periods as inclusive ranges. */
+export function loggedRanges(periods: Period[], todayISO: ISODate, avgPeriod = 5): Range[] {
   return periods
     .filter((p) => !p.deleted)
-    .map((p) => ({ start: p.start, end: p.end ?? (todayISO > p.start ? todayISO : p.start) }))
+    .map((p) => ({ start: p.start, end: periodEnd(p, todayISO, avgPeriod) }))
     .sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -45,13 +52,13 @@ export function projections(pred: Prediction, s: Settings, todayISO: ISODate): P
   return out;
 }
 
-export function periodDayNumber(periods: Period[], date: ISODate, todayISO: ISODate): number | null {
-  const p = periods.find((x) => !x.deleted && x.start <= date && date <= (x.end ?? (todayISO > x.start ? todayISO : x.start)));
+export function periodDayNumber(periods: Period[], date: ISODate, todayISO: ISODate, avgPeriod = 5): number | null {
+  const p = periods.find((x) => !x.deleted && x.start <= date && date <= periodEnd(x, todayISO, avgPeriod));
   return p ? diffDays(p.start, date) + 1 : null;
 }
 
-export function periodOn(periods: Period[], date: ISODate, todayISO: ISODate): Period | undefined {
-  return periods.find((x) => !x.deleted && x.start <= date && date <= (x.end ?? (todayISO > x.start ? todayISO : x.start)));
+export function periodOn(periods: Period[], date: ISODate, todayISO: ISODate, avgPeriod = 5): Period | undefined {
+  return periods.find((x) => !x.deleted && x.start <= date && date <= periodEnd(x, todayISO, avgPeriod));
 }
 
 /** True if [start,end] touches another live period (used when editing). */

@@ -87,14 +87,13 @@ export function predict(periods: Period[], settings: Settings, todayISO: ISODate
   const half = kept.length < 3 ? 2 : clamp(Math.round(sd ?? 0), 1, 4);
 
   const last = live[live.length - 1];
-  const lastIdx = live.length - 1;
   const nextStart = addDays(last.start, avgCycle);
   const windowStart = addDays(nextStart, -half);
   const windowEnd = addDays(nextStart, half);
   const ovulation = addDays(nextStart, -14);
 
-  const ongoing = effEnd(last, lastIdx) === null || effEnd(last, lastIdx)! >= todayISO ? last : null;
-  const currentPeriod = ongoing && !isStale(ongoing) ? ongoing : null;
+  // Ongoing means no end date at all (end === today is already over). A forgotten-open one is not ongoing either.
+  const currentPeriod = last.end === null && !isStale(last) ? last : null;
 
   return {
     cycleDay: diffDays(last.start, todayISO) + 1,
@@ -113,4 +112,11 @@ export function predict(periods: Period[], settings: Settings, todayISO: ISODate
     ovulation,
     cycles,
   };
+}
+
+/** The latest live period if it was left open far past its usual length (the user probably forgot to end it). */
+export function staleOpenPeriod(periods: Period[], avgPeriod: number, todayISO: ISODate): Period | null {
+  const live = periods.filter((p) => !p.deleted).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  const last = live[live.length - 1];
+  return last && last.end === null && diffDays(last.start, todayISO) > avgPeriod + STALE_GRACE ? last : null;
 }
