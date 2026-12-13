@@ -1,0 +1,4 @@
+# Ketchup — status log
+
+## Requests
+
