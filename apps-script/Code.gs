@@ -51,13 +51,13 @@ var REMINDERS = {
     "Warm blanket, slow breaths, big hug from me, my sweetheart",
     "Thinking of you, my love. Rest up. I love you so much 💛",
     "You're the strongest person I know, my baby. Hugs and kisses",
-    "Be extra gentle with yourself today, my darling. I love you so much 🫶"
+    "Be gentle with yourself today, my darling. I love you so much 🫶"
   ],
   textme: [
     "In pain, my baby? Text me right now. I love you so much ❤️",
-    "Hurting, my sweetheart? Text me, I'll be right there. I love you so much",
+    "Hurting, my sweetheart? Text me, I'm right here. I love you so much",
     "Don't go through it alone, my love. Text me. I love you so much 💌",
-    "Text me when it hurts, my darling. I'll console you. I love you so much"
+    "Text me when it hurts, my darling. I love you so much 🤍"
   ]
 };
 
