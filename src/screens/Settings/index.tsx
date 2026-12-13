@@ -120,7 +120,6 @@ export default function Settings() {
   const st = syncState.value;
   const [url, setUrl] = useState(s.syncUrl);
   const [key, setKey] = useState(s.syncKey);
-  const [phone, setPhone] = useState(s.partnerPhone ?? '');
   const [urlErr, setUrlErr] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [sheet, setSheet] = useState<null | 'how' | 'install' | 'erase' | 'import' | 'pin-new' | 'pin-off' | 'pin-old' | 'pin-change' | 'pin-reveal'>(null);
@@ -314,14 +313,6 @@ export default function Settings() {
               </Row>
             );
           })}
-          {s.reminderKinds.comfort && (
-            <Row title={COPY.settings.partnerPhone} help={COPY.settings.partnerPhoneHelp} id="h-partner-phone">
-              <input class="set-select" type="tel" inputMode="tel" autoComplete="off" aria-label={COPY.settings.partnerPhone} aria-describedby="h-partner-phone"
-                placeholder={COPY.settings.partnerPhonePh} value={phone} maxLength={25}
-                onInput={(e) => setPhone((e.currentTarget as HTMLInputElement).value)}
-                onBlur={() => { const v = phone.trim(); if (v !== s.partnerPhone) void updateSettings({ partnerPhone: v }); }} />
-            </Row>
-          )}
           <ActionRow icon={<IconBell size={22} />} title={COPY.settings.remindersTest} help={COPY.settings.remindersTestHelp} trailing={<span />}
             onClick={async () => {
               const r = await sendTestReminder();
