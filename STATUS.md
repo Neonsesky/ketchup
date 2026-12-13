@@ -48,3 +48,8 @@ Gaps: local Sheet.tsx + Toast.tsx exist because src/app had none (W3a: swap for 
 - brand.ts COPY.calendar: move strings from src/screens/Calendar/strings.ts (startHere, endHere, notPeriod, periodsTitle, pickFirst/pickLast, savePeriod(range), editTitle, overlap...).
 - core/merge: a `removePeriodDay(periods, date, today)` helper (logic lives in Calendar/helpers.ts `planRemoveDay`).
 - App shell: mount Calendar via `import Calendar from 'src/screens/Calendar'`; it pads for the tab bar with --nav-h and positions its toast above it.
+## W2c Insights + Settings + Onboarding (branch w2c)
+Built: src/screens/Insights (SVG cycle bars + avg line, period dot ladder, ranked symptoms, mood mix, history, empty + low-confidence states), Settings (sync, reminders, cycle steppers, fertile, theme segmented, CSV export/import with preview, install per platform with iOS drawings, double-confirm erase, How-to-connect sheet, About), Onboarding (3 skippable steps, dots, seeds first period via logStart/logEnd).
+Verified headless at 320/390/1280, light+dark, demo+empty; flows (onboarding, export, import, sheets, iOS UA install) scripted in shots/flows.mjs. tsc, vitest (111), vite build pass.
+Requests (strings still local consts, marked TODO(brand.ts)): insights headline/regularity words/mood title/legend; settings "How to connect" steps, import preview/erase step 2, "Installed", "Made for Shady"; onboarding "Hi Shady", promise, chip labels, "Keep it in sync?", "Later — keep it on this phone".
+Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.replayIntro). Erase clears the IDB via openDB('ketchup').clear() + localStorage then reloads; not tested on a real device. Not tested on real iOS hardware.
