@@ -44,6 +44,7 @@ function parseSetting(key: (typeof SYNCED_SETTINGS)[number], v: string): Partial
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? { [key]: Math.round(n) } : {};
   }
+  if (key === 'partnerPhone') return { partnerPhone: v };
   return { [key]: v === 'true' } as Partial<Settings>;
 }
 
@@ -189,7 +190,7 @@ export function createStore(opts: StoreOptions = {}) {
       if (['unauthorized', 'error', 'locked'].includes(syncState.value)) syncState.value = 'idle';
     }
     await enqueue(ops);
-    if ('syncUrl' in patch || 'syncKey' in patch || 'reminderHour' in patch || 'reminderKinds' in patch) scheduleSync();
+    if ('syncUrl' in patch || 'syncKey' in patch || 'reminderHour' in patch || 'reminderKinds' in patch || 'partnerPhone' in patch) scheduleSync();
   }
 
   /** Revert one action: by token (the one a toast was shown for) or, with no argument, the latest. Only rows the action
@@ -300,11 +301,11 @@ export function createStore(opts: StoreOptions = {}) {
   }
 
   /** Settings → Reminders → "Send me a test reminder": the script drops a calendar event two minutes from now. */
-  async function sendTestReminder(): Promise<{ ok: boolean; message: string }> {
+  async function sendTestReminder(kind: string = 'textme'): Promise<{ ok: boolean; message: string }> {
     const c = conn();
     if (!c) return { ok: false, message: 'Set up sync first.' };
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, message: 'You are offline.' };
-    const r = await rpc(c, 'reminder.test');
+    const r = await rpc(c, 'reminder.test', { kind });
     return r.ok ? { ok: true, message: '' } : { ok: false, message: r.kind === 'error' && /Unknown action/i.test(r.message) ? 'Update the script (see SETUP.md) to use test reminders.' : r.message };
   }
 
@@ -363,7 +364,7 @@ export function createStore(opts: StoreOptions = {}) {
     const [p, d, s] = await Promise.all([db.get('periods'), db.get('days'), db.get('settings')]);
     allPeriods.value = p ?? [];
     allDays.value = d ?? [];
-    settings.value = { ...DEFAULT_SETTINGS, ...(s ?? {}) };
+    settings.value = { ...DEFAULT_SETTINGS, ...(s ?? {}), reminderKinds: { ...DEFAULT_SETTINGS.reminderKinds, ...(s?.reminderKinds ?? {}) } };
     await outbox.load();
     refreshPending();
     ready.value = true;

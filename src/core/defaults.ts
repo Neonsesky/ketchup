@@ -8,7 +8,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   remindersOn: false,
   reminderHour: 9,
-  reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true },
+  reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true, comfort: true },
+  partnerPhone: '',
   onboarded: false,
   syncUrl: '',
   syncKey: '',
@@ -16,4 +17,4 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings that sync through the Sheet (the rest is per-device). */
-export const SYNCED_SETTINGS = ['typicalPeriodLength', 'typicalCycleLength', 'showFertile', 'remindersOn', 'onboarded'] as const;
+export const SYNCED_SETTINGS = ['typicalPeriodLength', 'typicalCycleLength', 'showFertile', 'remindersOn', 'onboarded', 'partnerPhone'] as const;

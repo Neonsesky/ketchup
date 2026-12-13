@@ -134,5 +134,6 @@
   min-height: var(--tap); padding: 0 var(--sp-3); background: var(--surface-2); color: var(--ink);
   border: 1.5px solid var(--line); border-radius: var(--r-sm); font-size: max(16px, 1rem); font-weight: 600;
 }
+.set-select[type='tel'] { width: min(11rem, 44vw); }
 .set-select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .set-honest p { margin: var(--sp-2) 0 0; }

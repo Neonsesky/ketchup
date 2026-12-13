@@ -39,7 +39,7 @@ You only do this once.
    - iPhone: Settings, Calendar, Accounts, Add Account, Google, sign in, and make sure Calendars is switched on. Then open the Calendar app, tap Calendars at the bottom, and tick **Ketchup**. Finally Settings, Notifications, Calendar, Allow Notifications.
    - Android: open Google Calendar, Menu, Settings, tap your account, then **Ketchup**, then Event notifications. Choose Alerts. Also check Settings, Apps, Calendar, Notifications are allowed.
    - Both: each reminder is a short event on the Ketchup calendar with a popup at the start, so the notification text is the message.
-22. In Settings, Reminders, tap **Send me a test reminder**. A notification should arrive in about two minutes. If it doesn't, redo step 21.
+22. In Settings, Reminders, tap **Send me a test reminder**. A notification should arrive in about two minutes (it sends one of the "text me" notes). If it doesn't, redo step 21.
 
 What you get (each can be switched off in Settings, Reminders; the time defaults to 9:00 and can be changed there):
    - The day before it is due, and on the day: "has it arrived?"
@@ -47,6 +47,10 @@ What you get (each can be switched off in Settings, Reminders; the time defaults
    - Check-in on period days 2 and 3 (off by default).
    - "Is it over?" the day after your usual length, if the period is still open.
    - The morning the next run of 🍆 days starts (an estimate, not birth control).
+   - **Little notes from Nirsh** (on by default): on her likely-pain days, three sweet notes at 11:00, 15:00 and 20:30 (the script's time zone). Likely-pain days are period days 1 and 2 (from the open period, or the predicted start if nothing is logged yet), plus up to 4 cycle days where her own log shows cramps. The 11:00 and 20:30 notes come from the `comfort` list, the 15:00 one from `textme`, so every pain day has exactly one "text me" note. Lines don't repeat within the last 6 used. Never on other days.
+   - Optional: in Settings, Reminders, add **Nirsh's number**. The notes then carry a tap-to-text link (`sms:` and WhatsApp) in the event description.
+
+Test from the script side (needs your key): action `reminder.test` (2 minutes ahead) or `reminder.testNow` (1 minute ahead), both with an optional `kind` (`comfort`, `textme`, `due`, ...). `reminder.testNow` defaults to a `textme` line.
 
 The lines come from the `REMINDERS` list at the very top of Code.gs. Add your own there (keep them under about 70 characters), Save, and redeploy: Deploy, Manage deployments, Edit, New version. After updating the script, open Ketchup and change nothing: the next sync reschedules.
 

@@ -109,7 +109,7 @@ function ActionRow({ icon, title, help, onClick, danger, trailing }: { icon: Com
   );
 }
 
-const REMINDER_KINDS = ['due', 'late', 'checkin', 'end', 'lowrisk'] as const;
+const REMINDER_KINDS = ['due', 'late', 'checkin', 'end', 'lowrisk', 'comfort'] as const;
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'am' : 'pm'}`;
 
 /* ---------- page ---------- */
@@ -120,6 +120,7 @@ export default function Settings() {
   const st = syncState.value;
   const [url, setUrl] = useState(s.syncUrl);
   const [key, setKey] = useState(s.syncKey);
+  const [phone, setPhone] = useState(s.partnerPhone ?? '');
   const [urlErr, setUrlErr] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [sheet, setSheet] = useState<null | 'how' | 'install' | 'erase' | 'import' | 'pin-new' | 'pin-off' | 'pin-old' | 'pin-change' | 'pin-reveal'>(null);
@@ -307,12 +308,20 @@ export default function Settings() {
           {REMINDER_KINDS.map((k) => {
             const [title, example, extra] = COPY.settings.remindersKinds[k];
             return (
-              <Row title={title} help={[COPY.settings.remindersExample(example), extra].filter(Boolean).join(' ')} id={`h-rk-${k}`}>
+              <Row title={title} help={[example ? COPY.settings.remindersExample(example) : '', extra].filter(Boolean).join(' ')} id={`h-rk-${k}`}>
                 <Switch on={s.reminderKinds[k]} label={title} describedBy={`h-rk-${k}`}
                   onChange={(v) => void updateSettings({ reminderKinds: { ...s.reminderKinds, [k]: v } })} />
               </Row>
             );
           })}
+          {s.reminderKinds.comfort && (
+            <Row title={COPY.settings.partnerPhone} help={COPY.settings.partnerPhoneHelp} id="h-partner-phone">
+              <input class="set-select" type="tel" inputMode="tel" autoComplete="off" aria-label={COPY.settings.partnerPhone} aria-describedby="h-partner-phone"
+                placeholder={COPY.settings.partnerPhonePh} value={phone} maxLength={25}
+                onInput={(e) => setPhone((e.currentTarget as HTMLInputElement).value)}
+                onBlur={() => { const v = phone.trim(); if (v !== s.partnerPhone) void updateSettings({ partnerPhone: v }); }} />
+            </Row>
+          )}
           <ActionRow icon={<IconBell size={22} />} title={COPY.settings.remindersTest} help={COPY.settings.remindersTestHelp} trailing={<span />}
             onClick={async () => {
               const r = await sendTestReminder();

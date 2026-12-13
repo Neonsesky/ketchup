@@ -6,11 +6,11 @@
 
 // ───────────── reminder messages ─────────────
 // Nirsh: add your own lines here. Each list is one kind of reminder; the notification title is one line from it,
-// picked at random (never one of the last 3 used for that kind). Keep lines under ~70 characters so they fit a
+// picked at random (never one of the last 3 used for that kind (last 6 for comfort and textme)). Keep lines under ~70 characters so they fit a
 // lock screen. Emoji are fine.
 var REMINDERS = {
   due: [
-    "Nirsh here: Ketchup's due tomorrow. Chocolate is on standby 🍫",
+    "Nirsh here: Ketchup's due tomorrow. Hugs and kisses on standby 💋",
     'Weather report from Nirsh: red skies expected tomorrow 🌧️',
     "Tomorrow's forecast: Ketchup. Hot water bottle on duty, ma'am",
     'Heads up Shady, Ketchup lands tomorrow. Be nice to yourself',
@@ -42,6 +42,21 @@ var REMINDERS = {
     '🍆 days start today 😏 says the app, not Nirsh. Wrap it anyway',
     'The app says 🍆 season is open. Nirsh is just the messenger 😇',
     '🍆 days are back. Estimate only, use protection, love you'
+  ],
+  // Little notes on her likely-pain days (period days 1 and 2, plus days her own log shows cramps).
+  // 11:00 and 20:30 use `comfort`, 15:00 uses `textme`. Nirsh: add your own lines here too.
+  comfort: [
+    'Sending you the biggest hugs and kisses right now, Shady 💋',
+    "If it hurts today, I'm sorry my love. Hugs and kisses 🤍",
+    "Warm blanket, slow breaths, and a hug from me. You've got this",
+    "Thinking of you. Rest, sip something warm, I'm proud of you 💛",
+    "You're the strongest person I know. Hugs and kisses, always",
+    'Be extra gentle with yourself today. I love you so much 🫶'
+  ],
+  textme: [
+    "In pain? Text me right now. I'm here, always. Love you so much ❤️",
+    "Hurting? Text me, Shady. I'll be there to hold you. Love you",
+    "Don't go through it alone, text me and I'll come console you 💌"
   ]
 };
 
@@ -65,7 +80,10 @@ var DEFAULT_HOUR = 9;        // reminder hour; override with the payload's remin
 var EVENT_MINUTES = 15;
 var HORIZON_DAYS = 21;       // how far ahead events are created (the 8am refresh tops this up)
 var LATE_MAX = 4;            // "late" nudges: every 2nd day, at most this many
-var DEFAULT_KINDS = { due: true, late: true, checkin: false, end: true, lowrisk: true };
+var DEFAULT_KINDS = { due: true, late: true, checkin: false, end: true, lowrisk: true, comfort: true };
+var COMFORT_SLOTS = [{ h: 11, m: 0, pool: 'comfort' }, { h: 15, m: 0, pool: 'textme' }, { h: 20, m: 30, pool: 'comfort' }];
+var PAIN_CAP = 4;            // likely-pain days per cycle (period days 1-2 first, then the days her own log shows cramps)
+var COMFORT_MEMORY = 6;      // comfort/textme lines never repeat within the last 6 used
 var DAY_MS = 86400000;
 
 var TABS = {
@@ -152,7 +170,8 @@ function doPost(e) {
       case 'pull': return json_(pull_(req));
       case 'push': return json_(withLock_(function () { return push_(req); }));
       case 'calendar.sync': return json_(withLock_(function () { return calendarSync_(req, true); }));
-      case 'reminder.test': return json_(withLock_(function () { return reminderTest_(); }));
+      case 'reminder.test': return json_(withLock_(function () { return reminderTest_(req.kind, 2); }));
+      case 'reminder.testNow': return json_(withLock_(function () { return reminderTest_(req.kind || 'textme', 1); }));
       default: return json_({ ok: false, error: 'bad_request', message: 'Unknown action.' });
     }
   } catch (err) {
@@ -486,6 +505,24 @@ function reminderHour_(p) {
 
 function truthy_(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
 
+/** Her own cramp days as cycle-day numbers: whole numbers 3..60, unique, ascending, at most PAIN_CAP. */
+function painDays_(v) {
+  if (!Array.isArray(v)) return [];
+  var seen = {}, out = [];
+  v.forEach(function (n) { n = Number(n); if (isFinite(n) && n >= 1 && n <= 60 && n === Math.floor(n) && !seen[n]) { seen[n] = true; out.push(n); } });
+  return out.sort(function (a, b) { return a - b; }).slice(0, PAIN_CAP);
+}
+
+/** Nirsh's number, sanitised: optional leading +, then 5-15 digits (spaces, dashes, brackets are dropped). Anything else is ignored. */
+function phoneOf_(v) {
+  if (v === undefined || v === null) return null;
+  var raw = String(v).trim();
+  if (!/^\+?[0-9 ()\-.]{5,25}$/.test(raw)) return null;
+  var digits = raw.replace(/\D/g, '');
+  if (digits.length < 5 || digits.length > 15) return null;
+  return { sms: (raw.charAt(0) === '+' ? '+' : '') + digits, digits: digits };
+}
+
 /** Clean up what the app sent. Unknown or malformed fields become "not set". */
 function normalizeState_(p) {
   p = p || {};
@@ -507,7 +544,10 @@ function normalizeState_(p) {
     openStart: openStart,
     periodDay: isFinite(pd) && pd > 0 ? pd : null,
     avgPeriod: isFinite(avg) && avg >= 1 && avg <= 20 ? Math.round(avg) : 5,
-    lastLogDate: iso(p.lastLogDate), lowRiskStart: iso(p.lowRiskStart)
+    lastLogDate: iso(p.lastLogDate), lowRiskStart: iso(p.lowRiskStart),
+    cycleStart: iso(p.cycleStart),
+    painDays: painDays_(p.painDays),
+    phone: phoneOf_(p.partnerPhone)
   };
 }
 
@@ -526,6 +566,21 @@ function kindFor_(p, d) {
   return null;
 }
 
+/** Cycle days that usually hurt: 1 and 2, plus her learned days; PAIN_CAP in total (1 and 2 first). */
+function painSet_(p) {
+  return [1, 2].concat(p.painDays.filter(function (n) { return n > 2; })).slice(0, PAIN_CAP);
+}
+
+/** Is d a likely-pain day? Counts from the cycle she is in (open period, else her latest start) and from the predicted next
+ *  start (unless she has already logged on or after it: then her real data takes over). */
+function isPainDay_(p, d) {
+  var set = painSet_(p);
+  var starts = [];
+  if (p.ongoing) starts.push(p.openStart); else if (p.cycleStart) starts.push(p.cycleStart);
+  if (p.nextStart && !(p.lastLogDate && p.lastLogDate >= p.nextStart)) starts.push(p.nextStart);
+  return starts.some(function (st) { return set.indexOf(isoDiff_(st, d) + 1) >= 0; });
+}
+
 /** Pure: the reminders that should exist, today..today+HORIZON_DAYS. [{ date, kind, passed }] ("passed" = today and the hour is gone). */
 function planReminders_(raw, todayISO, minutesNow) {
   var p = normalizeState_(raw);
@@ -534,12 +589,25 @@ function planReminders_(raw, todayISO, minutesNow) {
   for (var i = 0; i <= HORIZON_DAYS; i++) {
     var d = isoAdd_(todayISO, i);
     var kind = kindFor_(p, d);
-    if (kind) out.push({ date: d, kind: kind, passed: i === 0 && p.hour * 60 <= minutesNow });
+    if (kind) out.push({ date: d, kind: kind, hour: p.hour, minute: 0, pool: kind, passed: i === 0 && p.hour * 60 <= minutesNow });
+  }
+  if (p.kinds.comfort) {
+    for (var j = 0; j <= HORIZON_DAYS; j++) {
+      var cd = isoAdd_(todayISO, j);
+      if (!isPainDay_(p, cd)) continue;
+      COMFORT_SLOTS.forEach(function (slot) {
+        out.push({ date: cd, kind: 'comfort', hour: slot.h, minute: slot.m, pool: slot.pool, passed: j === 0 && slot.h * 60 + slot.m <= minutesNow });
+      });
+    }
   }
   return out;
 }
 
 /** A random line for `kind`, never one of the last 3 used for it (remembered in Script Properties). */
+function partnerPhone_(p) { return phoneOf_(p && p.partnerPhone) || phoneOf_(settingFromSheet_('partnerPhone')); }
+
+function memoryFor_(kind) { return kind === 'comfort' || kind === 'textme' ? COMFORT_MEMORY : 3; }
+
 function pickLine_(kind) {
   var pool = REMINDERS[kind] || [];
   if (!pool.length) return '';
@@ -547,29 +615,31 @@ function pickLine_(kind) {
   var recent = [];
   try { recent = JSON.parse(props.getProperty('ROT_' + kind) || '[]'); } catch (e) { recent = []; }
   if (!Array.isArray(recent)) recent = [];
-  var keep = Math.min(3, pool.length - 1);
+  var mem = memoryFor_(kind);
+  var keep = Math.min(mem, pool.length - 1);
   recent = recent.slice(Math.max(0, recent.length - keep));
   var fresh = pool.filter(function (t) { return recent.indexOf(t) < 0; });
   if (!fresh.length) fresh = pool;
   var pick = fresh[Math.min(fresh.length - 1, Math.floor(rand_() * fresh.length))];
   recent.push(pick);
-  props.setProperty('ROT_' + kind, JSON.stringify(recent.slice(-3)));
+  props.setProperty('ROT_' + kind, JSON.stringify(recent.slice(-mem)));
   return pick;
 }
 
 /** Event description: one more line from the same pool, the honesty tail for lowrisk, then the link. */
-function describe_(kind, title) {
+function describe_(kind, title, phone) {
   var others = (REMINDERS[kind] || []).filter(function (t) { return t !== title; });
   var parts = [];
   if (others.length) parts.push(others[Math.min(others.length - 1, Math.floor(rand_() * others.length))]);
   if (kind === 'lowrisk') parts.push(HONESTY);
+  if ((kind === 'comfort' || kind === 'textme') && phone) parts.push('Text Nirsh: sms:' + phone.sms + '\nWhatsApp: https://wa.me/' + phone.digits);
   parts.push('Open Ketchup: ' + APP_URL);
   return parts.join('\n\n');
 }
 
-function createReminder_(cal, kind, start, title) {
+function createReminder_(cal, kind, start, title, pool, phone) {
   var ev = cal.createEvent(title, start, new Date(start.getTime() + EVENT_MINUTES * 60000));
-  ev.setDescription(describe_(kind, title));
+  ev.setDescription(describe_(pool || kind, title, phone));
   ev.setTag(TAG_KEY, '1');
   ev.setTag(TAG_KIND, kind);
   ev.removeAllReminders();
@@ -577,10 +647,12 @@ function createReminder_(cal, kind, start, title) {
   return ev;
 }
 
-function startOf_(iso, hour) {
+function startOf_(iso, hour, minute) {
   var d = parseDay_(iso);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 0, 0);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, minute || 0, 0);
 }
+
+function hhmm_(date) { return pad2_(date.getHours()) + pad2_(date.getMinutes()); }
 
 /** Brings the calendar in line with the app's state. Idempotent: keeps matching events (same day, kind and hour). */
 function calendarSync_(p, doLog) {
@@ -593,9 +665,10 @@ function calendarSync_(p, doLog) {
   Object.keys(p).forEach(function (key) { if (key !== 'key' && key !== 'action') payload[key] = p[key]; });
   payload.reminderHour = hour;
   var on = normalizeState_(payload).on;
+  var phone = partnerPhone_(payload);
   var plan = planReminders_(payload, todayIso_(), now.getHours() * 60 + now.getMinutes());
   var want = {};
-  plan.forEach(function (e) { want[e.date + '|' + e.kind] = e; });
+  plan.forEach(function (e) { want[e.date + '|' + e.kind + '|' + pad2_(e.hour) + pad2_(e.minute)] = e; });
   var kept = {};
 
   ownEvents_(cal).forEach(function (ev) {
@@ -606,16 +679,16 @@ function calendarSync_(p, doLog) {
     }
     if (kind && !ev.isAllDayEvent() && ev.getTag(TAG_KEY) === '1') {
       var start = ev.getStartTime();
-      var key = isoOf_(start) + '|' + kind;
-      if (want[key] && !kept[key] && start.getTime() === startOf_(want[key].date, hour).getTime()) { kept[key] = true; return; }
+      var key = isoOf_(start) + '|' + kind + '|' + hhmm_(start);
+      if (want[key] && !kept[key]) { kept[key] = true; return; }
     }
     ev.deleteEvent(); // stale, moved, duplicate, or the old all-day format
     removed++;
   });
 
   plan.forEach(function (e) {
-    if (kept[e.date + '|' + e.kind] || e.passed) return;
-    createReminder_(cal, e.kind, startOf_(e.date, hour), pickLine_(e.kind));
+    if (kept[e.date + '|' + e.kind + '|' + pad2_(e.hour) + pad2_(e.minute)] || e.passed) return;
+    createReminder_(cal, e.kind, startOf_(e.date, e.hour, e.minute), pickLine_(e.pool), e.pool, phone);
     created++;
   });
 
@@ -626,19 +699,22 @@ function calendarSync_(p, doLog) {
   return { ok: true, created: created, removed: removed };
 }
 
-/** "Send me a test reminder": one event two minutes from now with a random line. Replaces the previous test event. */
-function reminderTest_() {
+/** A test reminder `minutes` from now with a line from `kind` (random pool when omitted). Replaces the previous test event.
+ *  reminder.test sends it 2 minutes out (Settings button), reminder.testNow 1 minute out (remote check). */
+function reminderTest_(kind, minutes) {
+  if (kind !== undefined && kind !== null && kind !== '' && !REMINDERS[kind]) throw badRequest_('unknown kind');
   var cal = getCalendar_();
   ownEvents_(cal).forEach(function (ev) { if (ev.getTag(TAG_KIND) === 'test') ev.deleteEvent(); });
-  var kinds = Object.keys(REMINDERS);
-  var kind = kinds[Math.min(kinds.length - 1, Math.floor(rand_() * kinds.length))];
+  if (!kind) {
+    var kinds = Object.keys(REMINDERS);
+    kind = kinds[Math.min(kinds.length - 1, Math.floor(rand_() * kinds.length))];
+  }
   var pool = REMINDERS[kind];
   var title = pool[Math.min(pool.length - 1, Math.floor(rand_() * pool.length))];
-  var start = new Date(nowMs_() + 2 * 60000);
-  var ev = createReminder_(cal, 'test', start, title);
-  ev.setDescription(describe_(kind, title));
-  log_('reminder.test', 'created=1');
-  return { ok: true, created: 1, at: start.toISOString() };
+  var start = new Date(nowMs_() + minutes * 60000);
+  createReminder_(cal, 'test', start, title, kind, partnerPhone_({}));
+  log_('reminder.test', 'created=1 kind=' + kind);
+  return { ok: true, created: 1, kind: kind, at: start.toISOString() };
 }
 
 function installDailyTrigger() {

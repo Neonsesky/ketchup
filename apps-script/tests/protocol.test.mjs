@@ -114,7 +114,7 @@ function suite(label, makeBackend) {
 
     test('calendar.sync creates, is idempotent, updates, and removes', async () => {
       const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-      const base = { action: 'calendar.sync', nextStart: day(10), windowStart: day(9), windowEnd: day(12), lateBy: 0, remindersOn: true, reminderHour: 9, reminderKinds: { due: true, late: false, checkin: false, end: true, lowrisk: true } };
+      const base = { action: 'calendar.sync', nextStart: day(10), windowStart: day(9), windowEnd: day(12), lateBy: 0, remindersOn: true, reminderHour: 9, reminderKinds: { due: true, late: false, checkin: false, end: true, lowrisk: true, comfort: false } };
       assert.deepEqual(await call(base), { ok: true, created: 2, removed: 0 }); // due + arrived
       assert.deepEqual(await call(base), { ok: true, created: 0, removed: 0 });
       const moved = await call({ ...base, nextStart: day(11), windowStart: day(10), windowEnd: day(13) });

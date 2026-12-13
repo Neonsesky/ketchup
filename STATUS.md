@@ -116,3 +116,11 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Client: `src/data/reminders.ts` payload builder, `sendTestReminder`, Settings → Reminders (time, per-kind toggles with examples, test button, iPhone/Android setup copy). SETUP.md + PROTOCOL.md updated.
 - Tests: vitest 262 pass; apps-script node --test 66 pass; tsc clean; build ok; playwright 5 pass.
 - Gaps: real CalendarApp untested (fake calendar only) — redeploy script and use the test button on her phone. reminderHour is per device (not in synced settings). The test-sent note shows at the bottom of Settings.
+
+## W8: comfort messages from Nirsh
+- Chocolate removed everywhere; 'due' line is now "...Hugs and kisses on standby 💋" (Code.gs, brand.ts). A node test greps src, apps-script, tests and top-level docs for it.
+- New kind `comfort` (default on): Code.gs `COMFORT_SLOTS` 11:00 / 15:00 / 20:30 on pain days (period days 1-2 from the open period, latest start, or the predicted start unless already logged; plus client `painDays`, 4 per cycle max). 11:00 and 20:30 use pool `comfort`, 15:00 `textme`. Last-6 no-repeat per pool. New REMINDERS pools `comfort` and `textme`.
+- Client: `painDays` and `cycleStart` and `partnerPhone` in the calendar.sync payload (src/data/reminders.ts, reuses learn.ts findPatterns for cramps); Settings toggle "Little notes from Nirsh", "Nirsh's number" field (synced setting `partnerPhone`; description gets sms: and wa.me links only when set).
+- `reminder.test` takes optional `kind` (Settings button sends `textme`); new `reminder.testNow` (1 min ahead, default kind textme). mock-server mirrors both.
+- Tests: tsc clean; vitest 268 pass; node --test 80 pass; playwright 5 pass; build ok.
+- Gaps: "never two from the same pool in a row" is enforced within a day (comfort, textme, comfort) and by the last-6 line memory, not across the 20:30 -> next 11:00 boundary. Existing protocol/reminders tests set comfort:false in their base payloads so they keep checking the old kinds. Redeploy of Code.gs needed.

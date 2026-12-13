@@ -22,7 +22,7 @@ export interface DayLog {
   deleted: boolean;
 }
 /** Which reminder kinds are on. `due` also covers the "has it arrived?" nudge on the predicted day. */
-export interface ReminderKinds { due: boolean; late: boolean; checkin: boolean; end: boolean; lowrisk: boolean }
+export interface ReminderKinds { due: boolean; late: boolean; checkin: boolean; end: boolean; lowrisk: boolean; comfort: boolean }
 export interface Settings {
   typicalPeriodLength: number;
   typicalCycleLength: number;
@@ -34,6 +34,8 @@ export interface Settings {
   /** Hour of day (0-23) the reminder notification fires. Per-device; sent to the script with each calendar sync. */
   reminderHour: number;
   reminderKinds: ReminderKinds;
+  /** Optional: Nirsh's phone number. Adds a tap-to-text link to the little notes. Synced as a setting. */
+  partnerPhone: string;
   onboarded: boolean;
   syncUrl: string;
   syncKey: string;

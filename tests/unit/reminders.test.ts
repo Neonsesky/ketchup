@@ -53,9 +53,46 @@ describe('buildReminderPayload', () => {
   it('sends the reminder hour and kinds, defaulting checkin off', () => {
     const { payload } = world(3);
     expect(payload.reminderHour).toBe(9);
-    expect(payload.reminderKinds).toEqual({ due: true, late: true, checkin: false, end: true, lowrisk: true });
-    const custom = world(3, { reminderHour: 20, reminderKinds: { due: false, late: true, checkin: true, end: false, lowrisk: false } }).payload;
+    expect(payload.reminderKinds).toEqual({ due: true, late: true, checkin: false, end: true, lowrisk: true, comfort: true });
+    const custom = world(3, { reminderHour: 20, reminderKinds: { due: false, late: true, checkin: true, end: false, lowrisk: false, comfort: false } }).payload;
     expect(custom.reminderHour).toBe(20);
     expect(custom.reminderKinds.checkin).toBe(true);
+  });
+});
+
+describe('buildReminderPayload: comfort notes', () => {
+  const cramp = (date: string): DayLog => ({ ...day(date), flow: null, symptoms: ['cramps'] });
+  /** cramps on cycle days `cd` in each of the past cycles */
+  const crampsOn = (cd: number[], ago: number) => {
+    const last = addDays(today, -ago);
+    const out: DayLog[] = [];
+    for (let k = 0; k < 7; k++) for (const n of cd) out.push(cramp(addDays(last, -28 * k + n - 1)));
+    return out;
+  };
+
+  it('sends cycleStart (latest period start) and no painDays without a pattern', () => {
+    const { payload, last } = world(10);
+    expect(payload.cycleStart).toBe(last);
+    expect(payload.painDays).toEqual([]);
+  });
+  it('painDays are the cycle days where her own log shows cramps', () => {
+    expect(world(10, {}, crampsOn([11, 12], 10)).payload.painDays).toEqual([11, 12]);
+  });
+  it('painDays also covers cramps on period days 1-2, as cycle-day numbers', () => {
+    expect(world(10, {}, crampsOn([1, 2], 10)).payload.painDays).toEqual([1, 2]);
+  });
+  it('painDays are capped at 4 per cycle and sorted', () => {
+    const p = world(10, {}, crampsOn([9, 10, 11, 12, 13, 14], 10)).payload;
+    expect(p.painDays.length).toBeLessThanOrEqual(4);
+    expect(p.painDays).toEqual([...p.painDays].sort((a, b) => a - b));
+  });
+  it('other symptoms do not count', () => {
+    const logs = crampsOn([11], 10).map((d) => ({ ...d, symptoms: ['headache' as const] }));
+    expect(world(10, {}, logs).payload.painDays).toEqual([]);
+  });
+  it('sends partnerPhone, trimmed, and comfort defaults to on', () => {
+    expect(world(3, { partnerPhone: ' +971 50 123 4567 ' }).payload.partnerPhone).toBe('+971 50 123 4567');
+    expect(world(3).payload.partnerPhone).toBe('');
+    expect(world(3, { reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true } }).payload.reminderKinds.comfort).toBe(true);
   });
 });

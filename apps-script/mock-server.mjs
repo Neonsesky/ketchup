@@ -113,15 +113,16 @@ export function createMock({ key = DEFAULT_KEY, clock = Date.now } = {}) {
         payload.reminderHour = hour;
         const plan = JSON.parse(JSON.stringify(gs.planReminders_(payload, localIso(t), t.getHours() * 60 + t.getMinutes())));
         const prev = state.calendar.current?.events ?? [];
-        const k = (e) => `${e.date}|${e.kind}|${e.hour}`;
+        const k = (e) => `${e.date}|${e.kind}|${e.hour}:${e.minute ?? 0}`;
         const events = [];
         let created = 0, removed = 0;
         for (const e of plan) {
-          const old = prev.find((p) => k(p) === k({ ...e, hour }));
+          const eh = e.kind === 'comfort' ? e.hour : hour;
+          const old = prev.find((p) => k(p) === k({ ...e, hour: eh }));
           if (old) { events.push(old); continue; }
           if (e.passed) continue;
-          const pool = gs.REMINDERS[e.kind];
-          events.push({ date: e.date, kind: e.kind, hour, minutes: 15, popupMinutes: 0, title: pool[Math.floor(Math.random() * pool.length)] });
+          const pool = gs.REMINDERS[e.pool || e.kind];
+          events.push({ date: e.date, kind: e.kind, hour: eh, minute: e.minute ?? 0, minutes: 15, popupMinutes: 0, title: pool[Math.floor(Math.random() * pool.length)] });
           created++;
         }
         removed = prev.filter((p) => !events.includes(p)).length;
@@ -131,11 +132,13 @@ export function createMock({ key = DEFAULT_KEY, clock = Date.now } = {}) {
         state.log.push({ timestamp: now(), action: 'calendar.sync', detail: `created=${created} removed=${removed}` });
         return { ok: true, created, removed };
       }
-      case 'reminder.test': {
+      case 'reminder.test':
+      case 'reminder.testNow': {
         const kinds = Object.keys(gs.REMINDERS);
-        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        if (req.kind && !gs.REMINDERS[req.kind]) return err('bad_request', 'unknown kind');
+        const kind = req.kind || (req.action === 'reminder.testNow' ? 'textme' : kinds[Math.floor(Math.random() * kinds.length)]);
         const pool = gs.REMINDERS[kind];
-        const at = new Date(clock() + 2 * 60000).toISOString();
+        const at = new Date(clock() + (req.action === 'reminder.testNow' ? 1 : 2) * 60000).toISOString();
         state.calendar.test = { title: pool[Math.floor(Math.random() * pool.length)], at, popupMinutes: 0 };
         state.log.push({ timestamp: now(), action: 'reminder.test', detail: 'created=1' });
         return { ok: true, created: 1, at };

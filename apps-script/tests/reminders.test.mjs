@@ -14,10 +14,10 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const base = (over = {}) => ({
   nextStart: add(TODAY, 20), windowStart: add(TODAY, 19), windowEnd: add(TODAY, 22), lateBy: 0,
   periodOngoing: false, periodDay: null, openPeriodStart: null, avgPeriod: 5, lastLogDate: null, lowRiskStart: null,
-  remindersOn: true, reminderHour: 9, reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true },
+  remindersOn: true, reminderHour: 9, reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true, comfort: false },
   ...over,
 });
-const kindsOn = { due: true, late: true, checkin: true, end: true, lowrisk: true };
+const kindsOn = { due: true, late: true, checkin: true, end: true, lowrisk: true, comfort: false };
 
 function gas(nowMs = at(TODAY, 7)) {
   const g = loadGas();
@@ -125,8 +125,8 @@ describe('REMINDERS pool', () => {
   test('is at the top of Code.gs, with the starter lines, all short', async () => {
     const { g } = gas();
     const R = plain(g.ctx.REMINDERS);
-    assert.deepEqual(Object.keys(R).sort(), ['arrived', 'checkin', 'due', 'end', 'late', 'lowrisk']);
-    assert.deepEqual(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v.length])), { due: 5, arrived: 4, late: 4, checkin: 3, end: 3, lowrisk: 3 });
+    assert.deepEqual(Object.keys(R).sort(), ['arrived', 'checkin', 'comfort', 'due', 'end', 'late', 'lowrisk', 'textme']);
+    assert.deepEqual(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v.length])), { due: 5, arrived: 4, late: 4, checkin: 3, end: 3, lowrisk: 3, comfort: 6, textme: 3 });
     for (const lines of Object.values(R)) for (const t of lines) assert.ok([...t].length <= 70, `too long: ${t}`);
     const fs = await import('node:fs');
     const src = fs.readFileSync(new URL('../Code.gs', import.meta.url), 'utf8');
@@ -300,5 +300,148 @@ describe('daily refresh and the test reminder', () => {
   test('reminder.test needs the key like everything else', async () => {
     const { g } = gas();
     assert.equal((await g.call({ key: 'nope', action: 'reminder.test' })).error, 'unauthorized');
+  });
+});
+
+describe('comfort notes from Nirsh', () => {
+  const cf = (over = {}) => base({ reminderKinds: { due: false, late: false, checkin: false, end: false, lowrisk: false, comfort: true }, ...over });
+  const comfort = (plan) => plan.filter((e) => e.kind === 'comfort');
+  const ongoing = (daysIn, over = {}) => cf({ periodOngoing: true, openPeriodStart: add(TODAY, -(daysIn - 1)), periodDay: daysIn, lastLogDate: TODAY, nextStart: add(TODAY, 28 - daysIn + 1), windowStart: add(TODAY, 28), windowEnd: add(TODAY, 30), ...over });
+
+  test('is on by default when the app sends no kinds', () => {
+    const { plan } = gas();
+    const p = ongoing(1);
+    delete p.reminderKinds;
+    assert.equal(comfort(plan(p)).length, 6); // day 1 and 2 left, 3 slots each → today is not past at 07:00
+  });
+
+  test('period days 1 and 2 only, three slots a day at 11:00, 15:00, 20:30', () => {
+    const { plan } = gas();
+    const c = comfort(plan(ongoing(1)));
+    assert.deepEqual([...new Set(c.map((e) => e.date))], [TODAY, add(TODAY, 1)]);
+    assert.deepEqual(c.filter((e) => e.date === TODAY).map((e) => [e.hour, e.minute]), [[11, 0], [15, 0], [20, 30]]);
+    assert.equal(c.filter((e) => e.date === add(TODAY, 1)).length, 3);
+  });
+
+  test('day 3 of a period gets none; day 2 gets one more day', () => {
+    const { plan } = gas();
+    assert.equal(comfort(plan(ongoing(3))).length, 0);
+    assert.deepEqual([...new Set(comfort(plan(ongoing(2))).map((e) => e.date))], [TODAY]);
+  });
+
+  test('rotation: 11:00 and 20:30 use comfort, 15:00 uses textme', () => {
+    const { plan } = gas();
+    const c = comfort(plan(ongoing(1)));
+    assert.deepEqual(c.slice(0, 3).map((e) => e.pool), ['comfort', 'textme', 'comfort']);
+    for (const d of [TODAY, add(TODAY, 1)]) assert.equal(c.filter((e) => e.date === d && e.pool === 'textme').length, 1);
+  });
+
+  test('no comfort on non-period days, off toggle, or reminders off', () => {
+    const { plan } = gas();
+    assert.equal(comfort(plan(cf({ nextStart: add(TODAY, 25) }))).length, 0);
+    assert.equal(comfort(plan(ongoing(1, { reminderKinds: { ...cf().reminderKinds, comfort: false } }))).length, 0);
+    assert.equal(comfort(plan(ongoing(1, { remindersOn: false }))).length, 0);
+  });
+
+  test('predicted start day counts when she has not logged and it is due', () => {
+    const { plan } = gas();
+    const p = cf({ nextStart: add(TODAY, 3) });
+    assert.deepEqual([...new Set(comfort(plan(p)).map((e) => e.date))], [add(TODAY, 3), add(TODAY, 4)]);
+    const logged = cf({ nextStart: add(TODAY, 3), lastLogDate: add(TODAY, 3) });
+    assert.equal(comfort(plan(logged)).filter((e) => e.date === add(TODAY, 3)).length, 0);
+  });
+
+  test('her own cramp days (painDays) add cycle days, 4 per cycle at most', () => {
+    const { plan } = gas();
+    const cyc = { periodOngoing: false, cycleStart: add(TODAY, -9), nextStart: add(TODAY, 40), windowStart: add(TODAY, 39), windowEnd: add(TODAY, 42), lastLogDate: TODAY };
+    const p = cf({ ...cyc, painDays: [12, 13] });
+    assert.deepEqual([...new Set(comfort(plan(p)).map((e) => e.date))], [add(TODAY, 2), add(TODAY, 3)]);
+    const many = cf({ ...cyc, painDays: [12, 13, 14, 15, 16] });
+    assert.deepEqual([...new Set(comfort(plan(many)).map((e) => e.date))], [add(TODAY, 2), add(TODAY, 3)]); // days 1,2 + two learned = 4
+  });
+
+  test('passed slots today are flagged', () => {
+    const { plan } = gas();
+    const c = comfort(plan(ongoing(1), TODAY, 16 * 60)).filter((e) => e.date === TODAY);
+    assert.deepEqual(c.map((e) => e.passed), [true, true, false]);
+  });
+
+  test('calendar.sync creates three events a day with right titles, never repeating the last 6 lines', async () => {
+    const { sync, own, g } = gas();
+    const r = await sync(ongoing(1));
+    assert.equal(r.created, 6);
+    const evs = own().sort((a, b) => a.raw.start - b.raw.start);
+    assert.deepEqual(evs.map((e) => e.raw.start.getHours() * 60 + e.raw.start.getMinutes()), [11 * 60, 15 * 60, 20 * 60 + 30, 11 * 60, 15 * 60, 20 * 60 + 30]);
+    const R = plain(g.ctx.REMINDERS);
+    evs.forEach((e, i) => assert.ok((i % 3 === 1 ? R.textme : R.comfort).includes(e.raw.title)));
+    assert.equal(evs.filter((e) => R.textme.includes(e.raw.title)).length, 2);
+    const comf = evs.map((e) => e.raw.title).filter((t) => R.comfort.includes(t));
+    for (let i = 1; i < comf.length; i++) assert.notEqual(comf[i], comf[i - 1]);
+    assert.equal(new Set(comf).size, comf.length);
+    assert.equal((await sync(ongoing(1))).created, 0); // idempotent
+  });
+
+  test('description: link always; sms + wa.me only when partnerPhone is set', async () => {
+    const a = gas();
+    await a.sync(ongoing(1));
+    assert.ok(a.own().every((e) => /Open Ketchup: /.test(e.raw.description) && !/sms:/.test(e.raw.description)));
+    const b = gas();
+    await b.sync(ongoing(1, { partnerPhone: '+971 50 123 4567' }));
+    for (const e of b.own()) {
+      assert.match(e.raw.description, /Text Nirsh: sms:\+971501234567/);
+      assert.match(e.raw.description, /https:\/\/wa\.me\/971501234567/);
+      assert.match(e.raw.description, /Open Ketchup: /);
+    }
+    const c = gas();
+    await c.sync(ongoing(1, { partnerPhone: 'x"><script>' }));
+    assert.ok(c.own().every((e) => !/sms:|script/.test(e.raw.description)));
+  });
+
+  test('partnerPhone falls back to the Settings sheet row', async () => {
+    const { g, sync, own } = gas();
+    g.ctx.upsertSettings_([{ key: 'partnerPhone', value: '0501234567', updated_at: '2026-12-13T00:00:00Z' }], '2026-12-13T00:00:00Z');
+    await sync(ongoing(1));
+    assert.match(own()[0].raw.description, /sms:0501234567/);
+  });
+});
+
+describe('reminder.test kind and reminder.testNow', () => {
+  test('reminder.test with kind textme uses a textme line; unknown kind is bad_request', async () => {
+    const { g, key, own } = gas(at(TODAY, 20, 0));
+    const r = await g.call({ key, action: 'reminder.test', kind: 'textme' });
+    assert.equal(r.ok, true);
+    assert.ok(plain(g.ctx.REMINDERS.textme).includes(own()[0].raw.title));
+    assert.equal(own()[0].raw.start.getTime(), at(TODAY, 20, 2));
+    assert.equal((await g.call({ key, action: 'reminder.test', kind: 'nope' })).ok, false);
+  });
+
+  test('reminder.testNow starts in 1 minute, needs the key', async () => {
+    const { g, key, own } = gas(at(TODAY, 20, 0));
+    const r = await g.call({ key, action: 'reminder.testNow' });
+    assert.equal(r.ok, true);
+    assert.equal(own()[0].raw.start.getTime(), at(TODAY, 20, 1));
+    assert.ok(plain(g.ctx.REMINDERS.textme).includes(own()[0].raw.title));
+    assert.equal((await g.call({ key: 'bad', action: 'reminder.testNow' })).error, 'unauthorized');
+    await g.call({ key, action: 'reminder.testNow', kind: 'comfort' });
+    assert.equal(own().length, 1);
+  });
+});
+
+describe('no chocolate anywhere', () => {
+  test('Code.gs, src and docs never mention it', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = new URL('../../', import.meta.url).pathname;
+    const hits = [];
+    const walk = (dir) => {
+      for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, f.name);
+        if (f.isDirectory()) walk(full);
+        else if (/\.(ts|tsx|gs|mjs|md|css|html)$/.test(f.name) && !/^(w\d.*|reminders\.test)\.(md|mjs)$/.test(f.name) && /chocolate|🍫/i.test(fs.readFileSync(full, 'utf8'))) hits.push(full);
+      }
+    };
+    ['src', 'apps-script', 'tests'].forEach((d) => walk(path.join(root, d)));
+    ['SETUP.md', 'SPEC.md', 'PLAN.md', 'STATUS.md'].forEach((f) => { const full = path.join(root, f); if (fs.existsSync(full) && /chocolate|🍫/i.test(fs.readFileSync(full, 'utf8'))) hits.push(full); });
+    assert.deepEqual(hits, []);
   });
 });
