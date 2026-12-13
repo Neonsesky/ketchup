@@ -4,17 +4,18 @@ import { COPY } from 'src/brand';
 import { addDays, fmtLong, fmtShort, monthName, parts, fmtISO, diffDays } from 'src/core/dates';
 import type { ISODate, Period } from 'src/core/types';
 import { addPast, days, periods, prediction, settings, todayISO } from 'src/data/store';
-import { IconChevronLeft, IconChevronRight, IconPlus, IconWater } from 'src/ui/icons';
+import { IconChevronLeft, IconChevronRight, IconInfo, IconPlus } from 'src/ui/icons';
+import { Aubergine } from 'src/ui/Aubergine';
 import { lowRisk as calcLowRisk } from 'src/core/lowrisk';
 import { DaySheetBody } from './DaySheet';
 import { loggedRanges, projections, type Range } from './helpers';
 import { MonthPane, type GridCtx } from './MonthGrid';
-import { EditPeriodBody, PeriodsList } from './PeriodsList';
+import { AllPeriodsBody, EditPeriodBody, PeriodsList } from './PeriodsList';
 import { Sheet } from 'src/app/Sheet';
 import { dismissToast, showToast } from 'src/app/toast';
 const LOC = COPY.calendar.ui;
 
-type SheetState = { kind: 'day'; date: ISODate } | { kind: 'edit'; period: Period } | { kind: 'confirm'; start: ISODate; end: ISODate };
+type SheetState = { kind: 'day'; date: ISODate } | { kind: 'key' } | { kind: 'all' } | { kind: 'edit'; period: Period } | { kind: 'confirm'; start: ISODate; end: ISODate };
 
 const shiftMonth = (y: number, m: number, d: number) => {
   const t = y * 12 + m + d;
@@ -162,10 +163,12 @@ export default function Calendar() {
       <header class="cal-head">
         <h1 id="cal-h" class="cal-title" aria-live="polite">
           <span class="cal-title__m">{monthName(view.m)}</span>
-          <span class="cal-title__y">{view.y}</span>
+          <span class="cal-title__sub">
+            <span class="cal-title__y">{view.y}</span>
+            {!isCurrent && <button type="button" class="cal-today" onClick={jumpToday}>{COPY.calendar.goToday}</button>}
+          </span>
         </h1>
         <div class="cal-nav">
-          {!isCurrent && <button type="button" class="cal-today" onClick={jumpToday}>{COPY.calendar.goToday}</button>}
           <button type="button" class="cal-icon-btn cal-icon-btn--round" aria-label={COPY.calendar.prevMonth} onClick={() => go(-1)}><IconChevronLeft size={22} /></button>
           <button type="button" class="cal-icon-btn cal-icon-btn--round" aria-label={COPY.calendar.nextMonth} onClick={() => go(1)}><IconChevronRight size={22} /></button>
         </div>
@@ -181,7 +184,7 @@ export default function Calendar() {
         </div>
       )}
 
-      <div class="cal-card">
+      <section class="cal-month" aria-label={`${monthName(view.m)} ${view.y}`}>
         <div
           class="cal-viewport"
           onPointerDown={onDown}
@@ -197,33 +200,38 @@ export default function Calendar() {
             <div class="cal-slot cal-slot--next"><MonthPane y={next.y} m={next.m} ctx={ctx} active={false} /></div>
           </div>
         </div>
-        <ul class="cal-legend" aria-label="Legend">
-          <li><i class="cal-sw cal-sw--period" />{COPY.calendar.legendPeriod}</li>
-          <li><i class="cal-sw cal-sw--pred" />{COPY.calendar.legendPredicted}</li>
-          {sets.showFertile && <li><i class="cal-sw cal-sw--fertile" />{COPY.calendar.legendFertile}</li>}
-          {low.status === 'ready' && <li><i class="cal-sw cal-sw--low"><IconWater size={14} /></i>{COPY.lowRisk.legend}</li>}
-          <li><i class="cal-sw cal-sw--log" />{COPY.calendar.legendLogged}</li>
-        </ul>
-        {low.status === 'ready' && <p class="cal-honest">{COPY.lowRisk.honest}</p>}
-        {low.status === 'locked' && <p class="cal-honest">{COPY.lowRisk.unlock(low.have, low.need)}</p>}
-        {low.status === 'variable' && <p class="cal-honest">{COPY.lowRisk.variable}</p>}
-      </div>
+        <button type="button" class="cal-key" onClick={() => openSheet({ kind: 'key' })}>
+          <IconInfo size={18} />{COPY.calendar.keyButton}
+        </button>
+      </section>
 
       {!picking && (
-        <button type="button" class="cal-add" onClick={() => { setPicking(true); setPickA(null); }}>
-          <span class="cal-add__icon"><IconPlus size={20} /></span>
-          <span class="cal-add__text">
-            <strong>{COPY.calendar.addPeriod}</strong>
-            <span>{COPY.calendar.addPeriodSub}</span>
-          </span>
+        <button type="button" class="btn btn--secondary cal-add" onClick={() => { setPicking(true); setPickA(null); }}>
+          <IconPlus size={20} />{COPY.calendar.addPeriod}
         </button>
       )}
 
-      <PeriodsList periods={ps} onEdit={(p) => openSheet({ kind: 'edit', period: p })} />
+      <PeriodsList periods={ps} onEdit={(p) => openSheet({ kind: 'edit', period: p })} onAll={() => openSheet({ kind: 'all' })} />
       <div class="cal-spacer" />
 
-      <Sheet open={sheetOpen} onClose={closeSheet} title={sheet?.kind === 'day' ? fmtLong(sheet.date) : sheet?.kind === 'edit' ? COPY.calendar.editPeriod : LOC.confirmTitle}>
+      <Sheet open={sheetOpen} onClose={closeSheet} title={sheet?.kind === 'day' ? fmtLong(sheet.date) : sheet?.kind === 'key' ? COPY.calendar.keyTitle : sheet?.kind === 'all' ? COPY.calendar.allPeriods : sheet?.kind === 'edit' ? COPY.calendar.editPeriod : LOC.confirmTitle}>
         {sheet?.kind === 'day' && <DaySheetBody key={sheet.date} date={sheet.date} periods={ps} proj={proj} showFertile={sets.showFertile} lowRisk={lowSet.has(sheet.date) && !picking} onDone={closeSheet} />}
+        {sheet?.kind === 'key' && (
+          <div class="cal-daysheet">
+            <ul class="cal-legend" aria-label={COPY.calendar.keyTitle}>
+              <li><span class="cal-sw-cell"><i class="cal-sw cal-sw--period" /></span>{COPY.calendar.legendPeriod}</li>
+              <li><span class="cal-sw-cell"><i class="cal-sw cal-sw--pred" /></span>{COPY.calendar.legendPredicted}</li>
+              {sets.showFertile && <li><span class="cal-sw-cell"><i class="cal-sw cal-sw--fertile" /></span>{COPY.calendar.legendFertile}</li>}
+              {low.status === 'ready' && <li><span class="cal-sw-cell"><Aubergine /></span>{COPY.lowRisk.legend}</li>}
+              <li><span class="cal-sw-cell"><i class="cal-sw cal-sw--log" /></span>{COPY.calendar.legendLogged}</li>
+              <li><span class="cal-sw-cell"><i class="cal-sw cal-sw--today" /></span>{COPY.calendar.legendToday}</li>
+            </ul>
+            {low.status === 'ready' && <p class="cal-honest cal-honest--sheet">{COPY.lowRisk.honest}</p>}
+            {low.status === 'locked' && <p class="cal-honest cal-honest--sheet">{COPY.lowRisk.unlock(low.have, low.need)}</p>}
+            {low.status === 'variable' && <p class="cal-honest cal-honest--sheet">{COPY.lowRisk.variable}</p>}
+          </div>
+        )}
+        {sheet?.kind === 'all' && <AllPeriodsBody periods={ps} onEdit={(p) => openSheet({ kind: 'edit', period: p })} />}
         {sheet?.kind === 'edit' && <EditPeriodBody key={sheet.period.id} period={sheet.period} periods={ps} onDone={closeSheet} />}
         {sheet?.kind === 'confirm' && (
           <div class="cal-daysheet">

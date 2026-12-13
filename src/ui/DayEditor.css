@@ -1,10 +1,12 @@
 /* Shared day editor (Today card + Calendar day sheet). Tokens only. */
-.dayed { display: flex; flex-direction: column; gap: var(--sp-5); }
-.dayed__label { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); margin-bottom: var(--sp-2); display: block; }
-.dayed__grid { display: grid; gap: var(--sp-2); }
-.dayed__grid--4 { grid-template-columns: repeat(4, 1fr); }
-.dayed__grid--5 { grid-template-columns: repeat(5, 1fr); gap: var(--sp-1); }
-.dayed__wrap { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dayed { display: flex; flex-direction: column; gap: var(--sp-8); }
+.dayed__label { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); margin-bottom: var(--sp-3); display: block; }
+.dayed__grid { display: grid; gap: var(--sp-3); }
+.dayed__grid--4 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 361px) { .dayed__grid--4 { grid-template-columns: repeat(4, 1fr); } }
+.dayed__grid--5 { grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
+.dayed__wrap { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.chip--more { background: var(--surface-2); border-color: transparent; color: var(--primary-ink); font-weight: 700; padding-inline: var(--sp-4); }
 .dayed__addnote { align-self: flex-start; margin-left: calc(var(--sp-2) * -1); }
 .dayed__note {
   width: 100%; resize: vertical; min-height: 92px; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
@@ -20,7 +22,7 @@
 .chip svg { transition: transform var(--dur-3) var(--ease-spring); }
 .chip[aria-pressed="true"] { background: var(--period-soft); border-color: var(--primary); color: var(--ink); font-weight: 700; }
 .chip[aria-pressed="true"] svg { color: var(--primary-ink); transform: scale(1.12); }
-.chip--tile { flex-direction: column; gap: var(--sp-2); min-height: 68px; padding: var(--sp-2) 2px; border-radius: var(--r-md); }
+.chip--tile { flex-direction: column; gap: var(--sp-2); min-height: 72px; padding: var(--sp-2) 2px; border-radius: var(--r-md); }
 .chip--tile span { font-size: var(--fs-xs); }
 .chip--pill { gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-4) 0 var(--sp-3); border-radius: var(--r-pill); }
 @media (hover: hover) and (pointer: fine) { .chip:not([aria-pressed="true"]):hover { border-color: var(--muted); } }

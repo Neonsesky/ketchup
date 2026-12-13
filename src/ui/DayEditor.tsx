@@ -26,6 +26,10 @@ export function DayEditor({ value, onChange, noteDelay }: Props) {
   const T = COPY.today;
   const [noteOpen, setNoteOpen] = useState(!!value.note);
   const [note, setNote] = useState(value.note);
+  const SYM_SHOWN = 4;
+  const hiddenSelected = SYMPTOMS.slice(SYM_SHOWN).some((x) => value.symptoms.includes(x));
+  const [symOpen, setSymOpen] = useState(hiddenSelected);
+  const symList = symOpen || hiddenSelected ? SYMPTOMS : SYMPTOMS.slice(0, SYM_SHOWN);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<string | null>(null);
   const emit = useRef(onChange);
@@ -59,12 +63,17 @@ export function DayEditor({ value, onChange, noteDelay }: Props) {
       <div class="dayed__group" role="group" aria-labelledby="de-sym">
         <p class="dayed__label" id="de-sym">{T.symptomsLabel}</p>
         <div class="dayed__wrap">
-          {SYMPTOMS.map((s) => (
+          {symList.map((s) => (
             <button type="button" key={s} class="chip chip--pill" aria-pressed={value.symptoms.includes(s)} onClick={() => toggleSymptom(s)}>
               <Icon name={s} size={20} />
               <span>{COPY.symptom[s]}</span>
             </button>
           ))}
+          {!hiddenSelected && (
+            <button type="button" class="chip chip--pill chip--more" aria-expanded={symOpen} onClick={() => setSymOpen(!symOpen)}>
+              {symOpen ? T.fewerSymptoms : T.moreSymptoms}
+            </button>
+          )}
         </div>
       </div>
 

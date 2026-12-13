@@ -112,3 +112,6 @@ button:disabled, [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 }
 
 h1, h2, h3 { text-wrap: balance; }
+
+/* lower-risk marker: native emoji text; Noto Color Emoji covers Android/Chrome */
+.egg { font-family: var(--font-emoji); font-style: normal; font-weight: 400; line-height: 1; display: inline-block; }

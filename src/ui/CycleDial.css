@@ -9,12 +9,11 @@
 .dial--ghost .dial__seg { opacity: .55; }
 
 .dial__fertile { fill: var(--on-fertile); }
-.dial__low { fill: none; stroke: var(--lowrisk); stroke-width: 3.5; stroke-linecap: round; }
 .dial__today { transform-box: fill-box; transform-origin: center; }
 .dial__pulse { fill: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: center; }
 
 /* one-time draw-on: segments appear clockwise from the top, then today's marker pops in */
-.dial--draw .dial__seg, .dial--draw .dial__fertile, .dial--draw .dial__low {
+.dial--draw .dial__seg, .dial--draw .dial__fertile {
   opacity: 0; transform-box: fill-box; transform-origin: center;
   animation: dial-seg 420ms var(--ease-out) var(--d) both;
 }

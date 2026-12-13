@@ -3,7 +3,7 @@ import { addDays, monthMatrix, monthName, parts, weekday } from 'src/core/dates'
 import type { ISODate } from 'src/core/types';
 import { inRange, periodDayNumber, WEEKDAY_SHORT, WEEK_HEAD, WEEK_HEAD_LONG, type Projection, type Range } from './helpers';
 import type { Period } from 'src/core/types';
-import { IconWater } from 'src/ui/icons';
+import { Aubergine } from 'src/ui/Aubergine';
 const LOC = COPY.calendar.ui;
 
 export interface GridCtx {
@@ -31,7 +31,7 @@ function kindOf(c: GridCtx, d: ISODate): Kind {
   return null;
 }
 
-/** Fertile days (when shown), period days and add-past mode take precedence over the water drop. */
+/** Fertile days (when shown), period days and add-past mode take precedence over the lower-risk marker. */
 function lowRiskShown(c: GridCtx, d: ISODate): boolean {
   if (c.pickMode || !c.lowRisk.has(d)) return false;
   if (c.showFertile && (inRange(c.proj.fertile, d) || c.proj.ovulation.includes(d))) return false;
@@ -89,10 +89,10 @@ export function MonthPane({ y, m, ctx, active }: Props) {
                   onPointerEnter={(e) => e.pointerType === 'mouse' && ctx.onHover(d)}
                 >
                   {k && <span class={`cal-band cal-band--${k}${capL ? ' cap-l' : ''}${capR ? ' cap-r' : ''}`} aria-hidden="true" />}
-                  {lowRiskShown(ctx, d) && <span class="cal-low" aria-hidden="true"><IconWater size={11} /></span>}
                   <span class="cal-num">{parts(d).d}</span>
-                  <span class="cal-dots" aria-hidden="true">
+                  <span class="cal-marks" aria-hidden="true">
                     {(fertile || ovu) && <i class={`cal-dot cal-dot--fertile${ovu ? ' is-ovu' : ''}`} />}
+                    {lowRiskShown(ctx, d) && <Aubergine class="cal-low" />}
                     {ctx.logDates.has(d) && <i class="cal-dot cal-dot--log" />}
                   </span>
                 </button>

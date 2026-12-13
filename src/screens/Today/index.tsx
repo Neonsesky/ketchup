@@ -1,3 +1,4 @@
+import type { JSX } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { BRAND, COPY } from 'src/brand';
 import { staleOpenPeriod } from 'src/core/predict';
@@ -7,7 +8,8 @@ import { days, logEnd, periods, pending, prediction, settings, syncNow, syncStat
 import { go } from 'src/app/router';
 import { haptic, showToast } from 'src/app/toast';
 import { CycleDial } from 'src/ui/CycleDial';
-import { IconCheck, IconDrop, IconInfo, IconWater } from 'src/ui/icons';
+import { IconCheck, IconDrop } from 'src/ui/icons';
+import { Aubergine } from 'src/ui/Aubergine';
 import { lowRisk as calcLowRisk } from 'src/core/lowrisk';
 import { findPatterns, forYou as calcForYou } from 'src/core/learn';
 import { LogSheet, type LogMode } from './LogSheet';
@@ -88,17 +90,53 @@ export default function Today() {
   const low = calcLowRisk(list, s, p, today);
   const lowLine = (() => {
     if (empty || open) return null;
-    if (low.status === 'locked') return COPY.lowRisk.unlock(low.have, low.need);
+    if (low.status === 'locked') return <>{COPY.lowRisk.unlock(low.have, low.need)}</>;
     if (low.status !== 'ready') return null;
-    if (low.today) return COPY.lowRisk.today;
-    return low.nextDay ? COPY.lowRisk.nextOn(fmtShort(low.nextDay)) : null;
+    const egg = <><span class="visually-hidden">{COPY.lowRisk.spoken}</span><Aubergine /></>;
+    if (low.today) return <>{COPY.lowRisk.todayLead}{egg}{COPY.lowRisk.todayTail}</>;
+    return low.nextDay ? <>{egg}{COPY.lowRisk.nextTail(fmtShort(low.nextDay))}</> : null;
   })();
+  const [moreCards, setMoreCards] = useState(false);
   const dayRows = days.value;
   const card = useMemo(() => {
     if (empty || p.cycleDay === null) return null;
     const ins = findPatterns(list, dayRows, today);
     return calcForYou(ins, { today, cycleDay: p.cycleDay, daysToNext, avgCycle: cycleLen, avgPeriod: periodLen, inPeriod: !!open });
   }, [list, dayRows, today, empty, p.cycleDay, daysToNext, cycleLen, periodLen, open]);
+
+  const cards: { key: string; node: JSX.Element }[] = [];
+  if (stale && staleEnd) cards.push({ key: 'stale', node: (
+    <section key="stale" class="scard scard--late late" aria-live="polite">
+      <h2 class="scard__title">{COPY.stale.title}</h2>
+      <p class="scard__body">{COPY.stale.body(fmtShort(stale.start))}</p>
+      <div class="scard__actions">
+        <button class="btn btn--secondary" onClick={() => void endStale()}>{COPY.stale.endedAround(fmtShort(staleEnd))}</button>
+        <button class="btn btn--quiet" onClick={() => show('end')}>{COPY.stale.pickEnd}</button>
+      </div>
+    </section>) });
+  if (!open && !stale && p.lateBy > 0 && !empty) cards.push({ key: 'late', node: (
+    <section key="late" class="scard scard--late late" aria-live="polite">
+      <h2 class="scard__title">{COPY.late.title(p.lateBy)}</h2>
+      <p class="scard__body">{p.lateBy >= 14 ? COPY.late.bodyLong : COPY.late.body}</p>
+      <div class="scard__actions"><button class="btn btn--secondary" onClick={() => show('start')}>{COPY.late.started}</button></div>
+    </section>) });
+  if (fertileLine) cards.push({ key: 'fertile', node: (
+    <section key="fertile" class="scard">
+      <p class="scard__title">{fertileLine}</p>
+      <p class="scard__body">{COPY.today.fertileDisclaimer}</p>
+    </section>) });
+  if (lowLine) cards.push({ key: 'low', node: (
+    <section key="low" class="scard">
+      <p class="scard__title">{lowLine}</p>
+      {low.status === 'ready' && <p class="scard__body">{COPY.lowRisk.honest}</p>}
+    </section>) });
+  if (card) cards.push({ key: 'foryou', node: (
+    <section key="foryou" class="scard foryou" aria-labelledby="foryou-h">
+      <p class="foryou__eyebrow">{COPY.learn.forYou}</p>
+      <h2 id="foryou-h" class="foryou__title">{card.title}</h2>
+      <p class="foryou__body">{card.body}</p>
+      <p class="scard__body">{COPY.learn.phase[card.phase].line}</p>
+    </section>) });
 
   const ariaDial = COPY.a11y.cycleDial(empty ? null : p.cycleDay, p.nextStart ? fmtShort(p.nextStart) : null);
 
@@ -125,7 +163,6 @@ export default function Today() {
           fertileStart={p.fertileStart}
           fertileEnd={p.fertileEnd}
           showFertile={s.showFertile}
-          lowRisk={low.status === 'ready' ? low.days : undefined}
           animate={animate}
           label={ariaDial}
         >
@@ -148,43 +185,17 @@ export default function Today() {
 
         {empty && <p class="today__hint">{COPY.today.noData}</p>}
         {!empty && !open && p.confidence !== 'ok' && <p class="today__hint">{p.confidence === 'none' ? COPY.today.firstGuess : COPY.today.lowConfidence}</p>}
-        {fertileLine && (
-          <p class="today__fertile"><IconInfo size={16} />{fertileLine}<span>{COPY.today.fertileDisclaimer}</span></p>
-        )}
-        {lowLine && (
-          <p class={`today__low${low.status === 'locked' ? ' is-quiet' : ''}`}>
-            <span class="today__low-main"><IconWater size={16} />{lowLine}</span>
-            {low.status === 'ready' && <span>{COPY.lowRisk.honest}</span>}
-          </p>
-        )}
       </section>
 
-      {card && (
-        <section class="card foryou" aria-labelledby="foryou-h">
-          <p class="foryou__eyebrow">{COPY.learn.forYou}</p>
-          <h2 id="foryou-h" class="foryou__title">{card.title}</h2>
-          <p class="foryou__body">{card.body}</p>
-          <p class="foryou__phase">{COPY.learn.phase[card.phase].line}</p>
-        </section>
-      )}
-
-      {stale && staleEnd && (
-        <section class="card late" aria-live="polite">
-          <h2>{COPY.stale.title}</h2>
-          <p>{COPY.stale.body(fmtShort(stale.start))}</p>
-          <div class="late__actions">
-            <button class="btn btn--secondary" onClick={() => void endStale()}>{COPY.stale.endedAround(fmtShort(staleEnd))}</button>
-            <button class="btn btn--quiet" onClick={() => show('end')}>{COPY.stale.pickEnd}</button>
-          </div>
-        </section>
-      )}
-
-      {!open && !stale && p.lateBy > 0 && !empty && (
-        <section class="card late" aria-live="polite">
-          <h2>{COPY.late.title(p.lateBy)}</h2>
-          <p>{p.lateBy >= 14 ? COPY.late.bodyLong : COPY.late.body}</p>
-          <button class="btn btn--secondary" onClick={() => show('start')}>{COPY.late.started}</button>
-        </section>
+      {cards.length > 0 && (
+        <div class="today__cards">
+          {(moreCards ? cards : cards.slice(0, 2)).map((c) => c.node)}
+          {cards.length > 2 && (
+            <button type="button" class="btn btn--quiet today__more" aria-expanded={moreCards} onClick={() => setMoreCards(!moreCards)}>
+              {moreCards ? COPY.today.lessCards : COPY.today.moreCards(cards.length - 2)}
+            </button>
+          )}
+        </div>
       )}
 
       <button class="hero-btn" onClick={() => show(open ? 'end' : 'start')}>

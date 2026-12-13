@@ -100,3 +100,12 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Tests: vitest 229/229 (10 files), tsc clean. Screenshots: shots/w5/.
 - Merge-sensitive: src/core/types.ts, defaults.ts, predict.ts, brand.ts (COPY.learn + COPY.lowRisk), tokens.css, icons.tsx, Settings/index.tsx (+settings.css), data/demo.ts, Calendar/*, Today/*, CycleDial.*, Insights/index.tsx.
 - Gaps: showLowRisk is per-device (not synced); JS bundle is ~52 kB gzip total vs 120 budget (OK). Water drop is small on 320px cells.
+
+## W6 Breathing-room pass
+- Calendar: no boxed card, 56px rows (52px at <=360), 8px between weeks, 17px day numbers, 40px period pills, marker lane under each number (log dot, fertile diamond, lower-risk emoji). Legend + honesty line moved behind an (i) "What the marks mean" sheet. "Add a past period" is a secondary button. Periods list: last 3 as 64px tap rows (tap = edit sheet, delete lives there), "See all periods" sheet. Today chip sits beside the year, only off-month.
+- Today: 32px between blocks; status cards share one .scard style, max 2 shown + "N more"; flow chips 2x2 at <=360; symptoms show 4 + "More"; wider gaps in How's today.
+- Insights/Settings: 32px section rhythm, 64px rows, 20px card padding; removed the doubled gutter. Tokens: gutter 20px, --block-gap, --section-gap, --card-pad.
+- Marker: lower-risk = native emoji (src/ui/Aubergine.tsx, aria-hidden; cell aria-label "lower-risk day"); aqua water drop, aqua dial arc and --lowrisk tokens removed. Brand strings updated.
+- Tests: vitest 249/249 (12 files), tsc clean, playwright 5/5, build ok (59 kB gzip JS), Lighthouse a11y 100 (Today, demo).
+- Shots: shots/w6/before and shots/w6/after (320/390/430/1280 light, 390 dark); script shots/w6/shoot.mjs.
+- Gaps: sloplint not installed here, so not run. Emoji not checked on a real Android device (CSS stack lists Noto Color Emoji). Lighthouse only on Today.

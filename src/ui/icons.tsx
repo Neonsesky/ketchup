@@ -40,7 +40,6 @@ const DROP = 'M12 3 C13.4 6.3 18.5 9.8 18.5 14.2 A6.5 6.5 0 0 1 5.5 14.2 C5.5 9.
 
 /* ---------- UI ---------- */
 export const IconDrop = make('IconDrop', () => <path d={DROP} />);
-/** Rounded teardrop, drawn fatter and rounder than the ketchup drop so the two never read as one. */
 export const IconWater = make('IconWater', () => (
   <>
     <path d="M12 3.6c-2.6 3.1-6.2 6.5-6.2 10.4a6.2 6.2 0 0 0 12.4 0c0-3.9-3.6-7.3-6.2-10.4z" />
@@ -263,7 +262,7 @@ export const IconMoodAwful = make('IconMoodAwful', () => (
 
 /* ---------- lookup ---------- */
 export const icons = {
-  drop: IconDrop, water: IconWater, today: IconToday, calendar: IconCalendar, insights: IconInsights, settings: IconSettings,
+  drop: IconDrop, today: IconToday, calendar: IconCalendar, insights: IconInsights, settings: IconSettings,
   plus: IconPlus, check: IconCheck, close: IconClose, 'chevron-left': IconChevronLeft, 'chevron-right': IconChevronRight,
   edit: IconEdit, trash: IconTrash, undo: IconUndo, sync: IconSync, 'cloud-off': IconCloudOff, bell: IconBell,
   download: IconDownload, upload: IconUpload, info: IconInfo, lock: IconLock,

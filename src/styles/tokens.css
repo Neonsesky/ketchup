@@ -22,8 +22,6 @@
   --predicted: #C92A18;      /* used as OUTLINE / dashed ring only */
   --fertile: #D6E6C6;
   --on-fertile: #2D5A2B;
-  --lowrisk: #1C7798;          /* water drop + dial arc: aqua, ~4.6:1 on cream, nowhere near the reds */
-  --lowrisk-soft: #D3EAF1;
   --fertile-mark: #3E7D3B;   /* calendar fertile/ovulation marks: diamond, not the round 'has log' dot */
   --success: #2F6B2E;
   --danger: #A3200F;
@@ -39,6 +37,7 @@
 
   /* fonts: self-hosted (public/fonts) */
   --font-display: "Bagel Fat One", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --font-emoji: "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", "Twemoji Mozilla", sans-serif;
   --font-ui: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* type scale (px as rem, 16 base) */
@@ -57,7 +56,10 @@
   /* spacing (4px base) */
   --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.25rem;
   --sp-6: 1.5rem; --sp-8: 2rem; --sp-10: 2.5rem; --sp-12: 3rem; --sp-16: 4rem;
-  --gutter: 1rem;
+  --gutter: 1.25rem;
+  --block-gap: var(--sp-6);     /* between blocks inside a screen */
+  --section-gap: var(--sp-8);   /* between major sections */
+  --card-pad: var(--sp-5);      /* 20px card padding, never less */
 
   /* radii */
   --r-xs: 6px; --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 32px; --r-pill: 999px;
@@ -103,8 +105,6 @@
   --fertile: #2C3E26;
   --on-fertile: #BFE0AE;
   --fertile-mark: #8FCB7C;
-  --lowrisk: #6CC6E6;
-  --lowrisk-soft: #1F3B46;
   --success: #8FCB7C;
   --danger: #FF8E7A;
   --focus: #FCEEDF;
@@ -138,8 +138,6 @@
     --fertile: #2C3E26;
     --on-fertile: #BFE0AE;
     --fertile-mark: #8FCB7C;
-    --lowrisk: #6CC6E6;
-    --lowrisk-soft: #1F3B46;
   --fertile-mark: #8FCB7C;
     --success: #8FCB7C;
     --danger: #FF8E7A;
