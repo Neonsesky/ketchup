@@ -19,6 +19,8 @@ export interface CycleDialProps {
   fertileStart: ISODate | null;
   fertileEnd: ISODate | null;
   showFertile: boolean;
+  /** Lower-risk dates (today onwards). Drawn as a thin aqua arc inside the ring; fertile days win. */
+  lowRisk?: ISODate[];
   /** Play the one-time draw-on. */
   animate: boolean;
   label: string;
@@ -67,8 +69,16 @@ export function classify(p: CycleDialProps): { n: number; kinds: SegKind[]; fert
   return { n, kinds, fertile, todayIdx };
 }
 
+/** Ring indices (0 = first day of this cycle) of lower-risk days that fit this ring and are not fertile days. */
+export function lowRiskIdx(p: CycleDialProps, n: number, fertile: Set<number>): number[] {
+  if (!p.lowRisk?.length || p.cycleDay === null) return [];
+  const start = addDays(p.today, -(p.cycleDay - 1));
+  return p.lowRisk.map((d) => diffDays(start, d)).filter((i) => i >= 0 && i < n && !fertile.has(i));
+}
+
 export function CycleDial(p: CycleDialProps) {
   const { n, kinds, fertile, todayIdx } = classify(p);
+  const low = lowRiskIdx(p, n, fertile);
   const step = 360 / n;
   const gap = Math.min(3, step * 0.22);
   const seg = (i: number) => [i * step + gap / 2, (i + 1) * step - gap / 2] as const;
@@ -97,6 +107,11 @@ export function CycleDial(p: CycleDialProps) {
         {[...fertile].map((i) => {
           const [x, y] = pt(R_IN - 11, mid(i)).split(' ');
           return <circle key={`f${i}`} class="dial__fertile" cx={x} cy={y} r="2.6" style={{ '--d': delay(i) }} />;
+        })}
+        {low.map((i) => {
+          const [a0, a1] = seg(i);
+          const r = R_IN - 5, x0 = pt(r, a0), x1 = pt(r, a1);
+          return <path key={`l${i}`} class="dial__low" style={{ '--d': delay(i) }} d={`M${x0} A${r} ${r} 0 0 1 ${x1}`} />;
         })}
         {todayIdx >= 0 && (() => {
           const [x, y] = pt((R_OUT + R_IN) / 2, mid(todayIdx)).split(' ');

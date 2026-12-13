@@ -4,6 +4,7 @@ export const DEFAULT_SETTINGS: Settings = {
   typicalPeriodLength: 5,
   typicalCycleLength: 28,
   showFertile: false,
+  showLowRisk: true,
   theme: 'auto',
   remindersOn: false,
   onboarded: false,

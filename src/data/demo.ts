@@ -51,5 +51,30 @@ export function demoData(todayISO: ISODate, seed = 7): { periods: Period[]; days
       }
     }
   });
-  return { periods, days };
+  return { periods, days: withHabits(starts, days, seed) };
+}
+
+/** Realistic, repeatable habits so personal patterns have something to find: cramps on days 1-2, headaches
+ *  two days before, tiredness in the last week, and the best moods around days 8-13. Separate PRNG, so the
+ *  period history above is unchanged. */
+function withHabits(starts: ISODate[], days: DayLog[], seed: number): DayLog[] {
+  const rand = rng(seed + 101);
+  const by = new Map(days.map((d) => [d.date, d] as const));
+  const touch = (date: ISODate, fn: (d: DayLog) => void) => {
+    const d = by.get(date) ?? { date, flow: null, symptoms: [], mood: null, note: '', updated_at: `${date}T08:00:00.000Z`, deleted: false };
+    d.symptoms = [...d.symptoms];
+    fn(d);
+    by.set(date, d);
+  };
+  const add = (date: ISODate, s: Symptom) => touch(date, (d) => { if (!d.symptoms.includes(s)) d.symptoms.push(s); });
+  starts.forEach((start, i) => {
+    const next = starts[i + 1];
+    for (let k = 0; k < 2; k++) if (rand() < 0.8) add(addDays(start, k), 'cramps');
+    if (!next) return;
+    const len = (Date.parse(next) - Date.parse(start)) / 86400000;
+    if (rand() < 0.75) add(addDays(next, -2), 'headache');
+    for (let k = 0; k < 3; k++) if (rand() < 0.55) add(addDays(start, len - 7 + k * 2), 'tired');
+    for (let k = 7; k <= 12; k++) if (rand() < 0.6) touch(addDays(start, k), (d) => { d.mood = rand() < 0.6 ? 'great' : 'good'; });
+  });
+  return [...by.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

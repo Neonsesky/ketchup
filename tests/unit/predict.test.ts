@@ -123,9 +123,12 @@ describe('predict: outliers', () => {
     expect(p.avgCycle).toBe(28);
     expect(p.confidence).toBe('low');
   });
-  it('uses only the last 6 valid cycles', () => {
-    const p = predict(series('2024-01-01', [40, 40, 40, 28, 28, 28, 28, 28, 28]), settings, '2026-01-01');
+  it('uses only the last 12 valid cycles, recency weighted', () => {
+    const p = predict(series('2024-01-01', [40, 40, 40, ...Array(12).fill(28)]), settings, '2026-01-01');
     expect(p.avgCycle).toBe(28);
+    const q = predict(series('2024-01-01', [40, 40, 40, 28, 28, 28, 28, 28, 28]), settings, '2026-01-01');
+    expect(q.avgCycle).toBeGreaterThan(28);
+    expect(q.avgCycle).toBeLessThan(34);
   });
 });
 

@@ -25,6 +25,8 @@ export interface Settings {
   typicalPeriodLength: number;
   typicalCycleLength: number;
   showFertile: boolean;
+  /** Calendar-method water drops on lower-risk days. On by default; per-device (not synced). */
+  showLowRisk: boolean;
   theme: 'auto' | 'light' | 'dark';
   remindersOn: boolean;
   onboarded: boolean;

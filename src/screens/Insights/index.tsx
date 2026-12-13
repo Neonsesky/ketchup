@@ -5,6 +5,7 @@ import type { CycleStat, DayLog, Mood, Symptom } from 'src/core/types';
 import { COPY } from 'src/brand';
 import { Icon } from 'src/ui/icons';
 import './insights.css';
+import { Glance, Learning, LongView, Patterns } from './Learning';
 
 /* TODO(brand.ts): move these strings into COPY.insights (see STATUS Requests). */
 const T = COPY.insights.ui;
@@ -256,6 +257,10 @@ export default function Insights() {
         </p>
       </section>
 
+      <Learning />
+      <Patterns />
+      <Glance />
+
       {barCycles.length >= 2 && p.avgCycle !== null && (
         <section class="ins-sec" aria-labelledby="ins-h-cycles">
           <div class="ins-sec-head">
@@ -292,6 +297,8 @@ export default function Insights() {
         </div>
         {moodTotal >= 3 ? <MoodMix counts={mc} total={moodTotal} /> : <p class="ins-none">{T.moodNone}</p>}
       </section>
+
+      <LongView />
 
       <section class="ins-sec" aria-labelledby="ins-h-hist">
         <div class="ins-sec-head">

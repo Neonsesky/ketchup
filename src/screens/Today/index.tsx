@@ -1,13 +1,15 @@
-import { useRef, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { BRAND, COPY } from 'src/brand';
 import { staleOpenPeriod } from 'src/core/predict';
 import { addDays, diffDays, fmtLong, fmtShort, parts } from 'src/core/dates';
 import type { ISODate } from 'src/core/types';
-import { logEnd, periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
+import { days, logEnd, periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
 import { go } from 'src/app/router';
 import { haptic, showToast } from 'src/app/toast';
 import { CycleDial } from 'src/ui/CycleDial';
-import { IconCheck, IconDrop, IconInfo } from 'src/ui/icons';
+import { IconCheck, IconDrop, IconInfo, IconWater } from 'src/ui/icons';
+import { lowRisk as calcLowRisk } from 'src/core/lowrisk';
+import { findPatterns, forYou as calcForYou } from 'src/core/learn';
 import { LogSheet, type LogMode } from './LogSheet';
 import { QuickLog } from './QuickLog';
 import './Today.css';
@@ -83,6 +85,21 @@ export default function Today() {
     return n > 0 && n <= 10 ? COPY.today.fertileSoon(n) : null;
   })();
 
+  const low = calcLowRisk(list, s, p, today);
+  const lowLine = (() => {
+    if (empty || open) return null;
+    if (low.status === 'locked') return COPY.lowRisk.unlock(low.have, low.need);
+    if (low.status !== 'ready') return null;
+    if (low.today) return COPY.lowRisk.today;
+    return low.nextDay ? COPY.lowRisk.nextOn(fmtShort(low.nextDay)) : null;
+  })();
+  const dayRows = days.value;
+  const card = useMemo(() => {
+    if (empty || p.cycleDay === null) return null;
+    const ins = findPatterns(list, dayRows, today);
+    return calcForYou(ins, { today, cycleDay: p.cycleDay, daysToNext, avgCycle: cycleLen, avgPeriod: periodLen, inPeriod: !!open });
+  }, [list, dayRows, today, empty, p.cycleDay, daysToNext, cycleLen, periodLen, open]);
+
   const ariaDial = COPY.a11y.cycleDial(empty ? null : p.cycleDay, p.nextStart ? fmtShort(p.nextStart) : null);
 
   return (
@@ -108,6 +125,7 @@ export default function Today() {
           fertileStart={p.fertileStart}
           fertileEnd={p.fertileEnd}
           showFertile={s.showFertile}
+          lowRisk={low.status === 'ready' ? low.days : undefined}
           animate={animate}
           label={ariaDial}
         >
@@ -133,7 +151,22 @@ export default function Today() {
         {fertileLine && (
           <p class="today__fertile"><IconInfo size={16} />{fertileLine}<span>{COPY.today.fertileDisclaimer}</span></p>
         )}
+        {lowLine && (
+          <p class={`today__low${low.status === 'locked' ? ' is-quiet' : ''}`}>
+            <span class="today__low-main"><IconWater size={16} />{lowLine}</span>
+            {low.status === 'ready' && <span>{COPY.lowRisk.honest}</span>}
+          </p>
+        )}
       </section>
+
+      {card && (
+        <section class="card foryou" aria-labelledby="foryou-h">
+          <p class="foryou__eyebrow">{COPY.learn.forYou}</p>
+          <h2 id="foryou-h" class="foryou__title">{card.title}</h2>
+          <p class="foryou__body">{card.body}</p>
+          <p class="foryou__phase">{COPY.learn.phase[card.phase].line}</p>
+        </section>
+      )}
 
       {stale && staleEnd && (
         <section class="card late" aria-live="polite">

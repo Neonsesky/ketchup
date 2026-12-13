@@ -93,3 +93,10 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Tests: tsc clean; vitest 163 pass (+20: vault, connect/restore, demo isolation); node --test 38 pass; playwright 5 pass (new: PIN set → reload → locked → wrong shakes → right unlocks → data intact + ciphertext at rest; privacy cover; forgot PIN → restore from mock Sheet); build green, JS 52.6 KB gz; sloplint --scope app 0 FAIL / 5 WARN (pre-existing kinds).
 - Screenshots: shots/final/lock-{320,390}-{light,dark}.png (script shots/qa/lock-shots.mjs), reviewed.
 - Gaps: Lighthouse a11y not run (no tool installed; added roles/labels but unmeasured). WebAuthn and the real Apps Script CacheService only tested with mocks/fakes. Existing phone: Shady must paste new Code.gs + New version, and the old key is kept only if ≥24 chars.
+## W5 — Personal insights + lower-risk days (branch w5, worktree ../ketchup-w5)
+- src/core/learn.ts: backtest, milestones, phases, patterns (>=3 cycles and >=50%), forYou, glance, yearly/period trend, logging stats. src/core/lowrisk.ts: Ogino-Knaus lower-risk days with all safety stops. src/core/cycles.ts shared helpers.
+- predict(): recency-weighted (half-life 4) over last 12 valid cycles once >=3 cycles; older rule below that.
+- UI: Today (For you card, lower-risk line, aqua dial arc), Calendar (water drop, legend, honest line, day sheet), Insights (Learning, Patterns, Glance, LongView in Insights/Learning.tsx), Settings toggle. Demo seed has habits so patterns appear.
+- Tests: vitest 229/229 (10 files), tsc clean. Screenshots: shots/w5/.
+- Merge-sensitive: src/core/types.ts, defaults.ts, predict.ts, brand.ts (COPY.learn + COPY.lowRisk), tokens.css, icons.tsx, Settings/index.tsx (+settings.css), data/demo.ts, Calendar/*, Today/*, CycleDial.*, Insights/index.tsx.
+- Gaps: showLowRisk is per-device (not synced); JS bundle is ~52 kB gzip total vs 120 budget (OK). Water drop is small on 320px cells.
