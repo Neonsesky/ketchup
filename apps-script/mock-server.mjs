@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Ketchup mock Apps Script server: same protocol as Code.gs, in memory, zero dependencies.
+// Env: MOCK_PORT (default 8787), APP_KEY (default 'test-key'). Binds 127.0.0.1 only.
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+const VERSION = '1.0.0';
+
+export function createMock({ key = 'test-key' } = {}) {
+  const state = { periods: new Map(), days: new Map(), settings: new Map(), calendar: { calls: [], current: null }, log: [] };
+  let lastStamp = '';
+  const now = () => {
+    let t = new Date().toISOString();
+    if (t <= lastStamp) t = new Date(Date.parse(lastStamp) + 1).toISOString(); // strictly increasing
+    lastStamp = t;
+    return t;
+  };
+  const s = (v) => (v === null || v === undefined ? '' : String(v));
+  const err = (error, message) => ({ ok: false, error, message });
+
+  function upsert(map, id, row, t) {
+    const cur = map.get(id);
+    if (cur && cur.updated_at && row.updated_at && row.updated_at < cur.updated_at) return false;
+    map.set(id, { ...row, server_updated_at: t });
+    return true;
+  }
+
+  function handle(req) {
+    if (!req || typeof req !== 'object') return err('bad_request', 'Body must be JSON.');
+    if (typeof req.key !== 'string' || req.key !== key) return err('unauthorized', 'Wrong or missing key.');
+    switch (req.action) {
+      case 'ping': return { ok: true, server_time: now(), version: VERSION };
+      case 'pull': {
+        const since = req.since ? String(req.since) : null;
+        const f = (r) => since === null || r.server_updated_at > since;
+        const settings = {};
+        for (const [k, v] of state.settings) if (f(v)) settings[k] = v.value;
+        return {
+          ok: true, server_time: now(),
+          periods: [...state.periods.values()].filter(f).map((r) => ({ ...r })),
+          days: [...state.days.values()].filter(f).map((r) => ({ ...r })),
+          settings,
+        };
+      }
+      case 'push': {
+        if (!Array.isArray(req.ops)) return err('bad_request', 'ops must be an array.');
+        for (const op of req.ops) {
+          const ok = op && ((op.kind === 'period' && op.row?.id) || (op.kind === 'day' && op.row?.date) || (op.kind === 'setting' && typeof op.key === 'string' && op.key));
+          if (!ok) return err('bad_request', 'Unknown or incomplete op.');
+        }
+        const t = now();
+        let applied = 0, rejected = 0;
+        for (const op of req.ops) {
+          let r;
+          if (op.kind === 'period') {
+            const p = op.row;
+            r = upsert(state.periods, p.id, { id: s(p.id), start: s(p.start), end: p.end ? s(p.end) : null, source: s(p.source) || 'manual', note: s(p.note), created_at: s(p.created_at), updated_at: s(p.updated_at), deleted: !!p.deleted }, t);
+          } else if (op.kind === 'day') {
+            const d = op.row;
+            r = upsert(state.days, d.date, { date: s(d.date), flow: d.flow || null, symptoms: Array.isArray(d.symptoms) ? d.symptoms : [], mood: d.mood || null, note: s(d.note), updated_at: s(d.updated_at), deleted: !!d.deleted }, t);
+          } else {
+            state.settings.set(op.key, { value: s(op.value), updated_at: t, server_updated_at: t });
+            r = true;
+          }
+          r ? applied++ : rejected++;
+        }
+        state.log.push({ timestamp: t, action: 'push', detail: `ops=${req.ops.length} applied=${applied} rejected=${rejected}` });
+        return { ok: true, server_time: t, applied, rejected };
+      }
+      case 'calendar.sync': {
+        const { nextStart = null, windowStart = null, windowEnd = null, lateBy = 0, remindersOn } = req;
+        const on = remindersOn !== false && remindersOn !== 'false';
+        const prev = state.calendar.current || { events: [] };
+        const events = [];
+        if (on && windowStart && windowEnd && windowEnd >= windowStart)
+          events.push({ title: 'Ketchup is due', start: windowStart, end: windowEnd, reminderMinutesBefore: 900 });
+        if (on && Number(lateBy) > 0) events.push({ title: 'Ketchup is running late', start: 'today', end: 'today', reminderMinutesBefore: null });
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        let created = 0, removed = 0;
+        for (const e of events) if (!prev.events.some((p) => same(p, e))) created++;
+        for (const p of prev.events) if (!events.some((e) => same(p, e))) removed++;
+        state.calendar.current = { nextStart, windowStart, windowEnd, lateBy: Number(lateBy) || 0, remindersOn: on, events };
+        state.calendar.calls.push({ windowStart, windowEnd, lateBy: Number(lateBy) || 0, remindersOn: on, created, removed });
+        state.log.push({ timestamp: now(), action: 'calendar.sync', detail: `created=${created} removed=${removed}` });
+        return { ok: true, created, removed };
+      }
+      case 'debug.state':
+        return { ok: true, periods: [...state.periods.values()], days: [...state.days.values()], settings: Object.fromEntries([...state.settings].map(([k, v]) => [k, v.value])), calendar: state.calendar, log: state.log };
+      default: return err('bad_request', 'Unknown action.');
+    }
+  }
+
+  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  const server = http.createServer((rq, rs) => {
+    const send = (obj) => { rs.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8' }); rs.end(JSON.stringify(obj)); };
+    if (rq.method === 'OPTIONS') { rs.writeHead(204, CORS); return rs.end(); }
+    if (rq.method === 'GET') return send({ ok: true, app: 'ketchup', version: VERSION });
+    if (rq.method !== 'POST') return send(err('bad_request', 'Use POST.'));
+    let body = '';
+    rq.on('data', (c) => { body += c; });
+    rq.on('end', () => {
+      let req;
+      try { req = JSON.parse(body); } catch { return send(err('bad_request', 'Body must be JSON.')); }
+      send(handle(req));
+    });
+  });
+  return { server, state, handle };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const port = Number(process.env.MOCK_PORT || 8787);
+  const { server } = createMock({ key: process.env.APP_KEY || 'test-key' });
+  server.listen(port, '127.0.0.1', () => console.log(`ketchup mock on http://127.0.0.1:${port}`));
+}
