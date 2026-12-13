@@ -41,22 +41,23 @@ var REMINDERS = {
   lowrisk: [
     '🍆 days start today 😏 says the app, not Nirsh. Wrap it anyway',
     'The app says 🍆 season is open. Nirsh is just the messenger 😇',
-    '🍆 days are back. Estimate only, use protection, love you'
+    '🍆 days are back. Estimate only, use protection. I love you so much'
   ],
   // Little notes on her likely-pain days (period days 1 and 2, plus days her own log shows cramps).
   // 11:00 and 20:30 use `comfort`, 15:00 uses `textme`. Nirsh: add your own lines here too.
   comfort: [
-    'Sending you the biggest hugs and kisses right now, Shady 💋',
-    "If it hurts today, I'm sorry my love. Hugs and kisses 🤍",
-    "Warm blanket, slow breaths, and a hug from me. You've got this",
-    "Thinking of you. Rest, sip something warm, I'm proud of you 💛",
-    "You're the strongest person I know. Hugs and kisses, always",
-    'Be extra gentle with yourself today. I love you so much 🫶'
+    "Sending you the biggest hugs and kisses, my baby 💋",
+    "If it hurts today, I'm so sorry my darling. Hugs and kisses 🤍",
+    "Warm blanket, slow breaths, big hug from me, my sweetheart",
+    "Thinking of you, my love. Rest up. I love you so much 💛",
+    "You're the strongest person I know, my baby. Hugs and kisses",
+    "Be extra gentle with yourself today, my darling. I love you so much 🫶"
   ],
   textme: [
-    "In pain? Text me right now. I'm here, always. Love you so much ❤️",
-    "Hurting? Text me, Shady. I'll be there to hold you. Love you",
-    "Don't go through it alone, text me and I'll come console you 💌"
+    "In pain, my baby? Text me right now. I love you so much ❤️",
+    "Hurting, my sweetheart? Text me, I'll be right there. I love you so much",
+    "Don't go through it alone, my love. Text me. I love you so much 💌",
+    "Text me when it hurts, my darling. I'll console you. I love you so much"
   ]
 };
 

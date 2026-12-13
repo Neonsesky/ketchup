@@ -118,7 +118,7 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Gaps: real CalendarApp untested (fake calendar only) — redeploy script and use the test button on her phone. reminderHour is per device (not in synced settings). The test-sent note shows at the bottom of Settings.
 
 ## W8: comfort messages from Nirsh
-- Chocolate removed everywhere; 'due' line is now "...Hugs and kisses on standby 💋" (Code.gs, brand.ts). A node test greps src, apps-script, tests and top-level docs for it.
+- The sweet-treat line was removed everywhere; 'due' line is now "...Hugs and kisses on standby 💋" (Code.gs, brand.ts). A node test greps src, apps-script, tests and top-level docs for it.
 - New kind `comfort` (default on): Code.gs `COMFORT_SLOTS` 11:00 / 15:00 / 20:30 on pain days (period days 1-2 from the open period, latest start, or the predicted start unless already logged; plus client `painDays`, 4 per cycle max). 11:00 and 20:30 use pool `comfort`, 15:00 `textme`. Last-6 no-repeat per pool. New REMINDERS pools `comfort` and `textme`.
 - Client: `painDays` and `cycleStart` and `partnerPhone` in the calendar.sync payload (src/data/reminders.ts, reuses learn.ts findPatterns for cramps); Settings toggle "Little notes from Nirsh", "Nirsh's number" field (synced setting `partnerPhone`; description gets sms: and wa.me links only when set).
 - `reminder.test` takes optional `kind` (Settings button sends `textme`); new `reminder.testNow` (1 min ahead, default kind textme). mock-server mirrors both.

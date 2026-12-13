@@ -126,7 +126,7 @@ describe('REMINDERS pool', () => {
     const { g } = gas();
     const R = plain(g.ctx.REMINDERS);
     assert.deepEqual(Object.keys(R).sort(), ['arrived', 'checkin', 'comfort', 'due', 'end', 'late', 'lowrisk', 'textme']);
-    assert.deepEqual(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v.length])), { due: 5, arrived: 4, late: 4, checkin: 3, end: 3, lowrisk: 3, comfort: 6, textme: 3 });
+    assert.deepEqual(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v.length])), { due: 5, arrived: 4, late: 4, checkin: 3, end: 3, lowrisk: 3, comfort: 6, textme: 4 });
     for (const lines of Object.values(R)) for (const t of lines) assert.ok([...t].length <= 70, `too long: ${t}`);
     const fs = await import('node:fs');
     const src = fs.readFileSync(new URL('../Code.gs', import.meta.url), 'utf8');
