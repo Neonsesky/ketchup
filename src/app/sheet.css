@@ -1,0 +1,37 @@
+.sheet-root { position: fixed; inset: 0; z-index: var(--z-sheet-scrim); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--dur-sheet) var(--ease-sheet); }
+.sheet-root--in .sheet-scrim { opacity: 1; }
+.sheet {
+  position: relative; z-index: var(--z-sheet); width: 100%; max-width: 560px; max-height: calc(100dvh - var(--sp-10));
+  display: flex; flex-direction: column; background: var(--surface); color: var(--ink);
+  border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow-sheet);
+  transform: translateY(100%); transition: transform var(--dur-sheet) var(--ease-sheet);
+  will-change: transform; outline: none;
+}
+.sheet-root--in .sheet { transform: none; }
+.sheet__head {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-3) var(--sp-2) var(--sp-6); touch-action: none; cursor: grab; flex: none;
+}
+.sheet__grip { position: absolute; top: var(--sp-2); left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: var(--r-pill); background: var(--line); }
+.sheet__title { font-size: var(--fs-xl); min-width: 0; text-wrap: balance; }
+.sheet__close { width: var(--tap); height: var(--tap); display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); flex: none; }
+.sheet__body {
+  padding: var(--sp-2) var(--sp-6) calc(var(--sp-6) + var(--safe-b)); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: var(--sp-3);
+}
+@media (hover: hover) and (pointer: fine) { .sheet__close:hover { background: var(--surface-2); } }
+
+@media (min-width: 700px) {
+  .sheet-root { align-items: center; }
+  .sheet { border-radius: var(--r-xl); max-width: 460px; transform: translateY(14px) scale(.97); opacity: 0;
+    transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
+  .sheet-root--in .sheet { transform: none; opacity: 1; }
+  .sheet__grip { display: none; }
+  .sheet__head { cursor: default; padding-top: var(--sp-6); }
+  .sheet__body { padding-bottom: var(--sp-6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet { transform: none; opacity: 0; transition: opacity var(--dur-2) linear; }
+  .sheet-root--in .sheet { opacity: 1; }
+}
