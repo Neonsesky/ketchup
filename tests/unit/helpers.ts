@@ -9,6 +9,6 @@ export function mk(start: string, end: string | null = null, extra: Partial<Peri
   };
 }
 export const settings: Settings = {
-  typicalPeriodLength: 5, typicalCycleLength: 28, showFertile: true, theme: 'auto', remindersOn: false,
+  typicalPeriodLength: 5, typicalCycleLength: 28, showFertile: true, showLowRisk: true, theme: 'auto', remindersOn: false,
   onboarded: true, syncUrl: '', syncKey: '', lastSyncAt: null,
 };

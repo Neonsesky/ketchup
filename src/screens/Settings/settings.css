@@ -126,3 +126,5 @@
 @media (prefers-reduced-motion: reduce) {
   .set-switch-knob, .set-seg-thumb { transition: none; }
 }
+
+.set-honest { margin: 0; padding: var(--sp-2) var(--sp-4) var(--sp-3); font-size: var(--fs-sm); color: var(--ink-2); font-weight: 600; line-height: 1.4; }

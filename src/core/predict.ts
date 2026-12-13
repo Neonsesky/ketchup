@@ -1,9 +1,11 @@
 import { addDays, diffDays } from './dates';
+import { weightedMean } from './cycles';
 import type { CycleStat, ISODate, Period, Prediction, Settings } from './types';
 
 const MIN_CYCLE = 15;
 const MAX_CYCLE = 60;
 const MAX_HISTORY = 6;
+const LEARN_HISTORY = 12; // recency-weighted over this many cycles once there are 3+
 const STALE_GRACE = 3;
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -81,7 +83,12 @@ export function predict(periods: Period[], settings: Settings, todayISO: ISODate
     .slice(-MAX_HISTORY);
   const kept = dropIqrOutliers(gaps);
 
-  const avgCycle = kept.length ? Math.round(mean(kept)) : settings.typicalCycleLength;
+  // 3+ cycles: exponentially weighted (half-life 4 cycles) over the last 12 valid ones.
+  const wide = dropIqrOutliers(cycles
+    .map((c) => c.length)
+    .filter((n): n is number => n !== null && n >= MIN_CYCLE && n <= MAX_CYCLE)
+    .slice(-LEARN_HISTORY));
+  const avgCycle = wide.length >= 3 ? Math.round(weightedMean(wide)) : kept.length ? Math.round(mean(kept)) : settings.typicalCycleLength;
   const sd = kept.length >= 2 ? stdDev(kept) : null;
   const confidence: Prediction['confidence'] = kept.length >= 3 ? 'ok' : 'low';
   const half = kept.length < 3 ? 2 : clamp(Math.round(sd ?? 0), 1, 4);

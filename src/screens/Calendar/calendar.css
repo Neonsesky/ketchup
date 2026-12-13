@@ -61,6 +61,10 @@
 .cal-band--pred.cap-l { border-left-width: 1.5px; } .cal-band--pred.cap-r { border-right-width: 1.5px; }
 .cal-cell.is-logged.is-today .cal-num { box-shadow: inset 0 0 0 2.5px var(--accent); }
 
+.cal-low { position: absolute; top: 2px; right: 3px; z-index: 1; display: block; line-height: 0; color: var(--lowrisk); }
+.cal-low svg { fill: var(--lowrisk-soft); stroke-width: 2.1; }
+.cal-honest { margin: var(--sp-2) var(--sp-3) 0; font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.4; text-align: center; text-wrap: balance; }
+.cal-sw--low { width: 14px; height: 14px; border-radius: 0; background: none; color: var(--lowrisk); display: inline-flex; }
 .cal-dots { position: absolute; left: 0; right: 0; bottom: 1px; display: flex; align-items: center; justify-content: center; gap: 4px; height: 7px; z-index: 1; }
 .cal-dot { width: 4px; height: 4px; border-radius: 50%; display: block; }
 .cal-dot--fertile { background: var(--fertile-mark); border-radius: 1px; width: 5px; height: 5px; transform: rotate(45deg); }

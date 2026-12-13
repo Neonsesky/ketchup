@@ -262,6 +262,10 @@ export default function Settings() {
         <Row title={COPY.settings.showFertile} help={`${COPY.settings.showFertileHelp} ${T.fertileDisclaimer}`} id="h-fertile">
           <Switch on={s.showFertile} onChange={(v) => void updateSettings({ showFertile: v })} label={COPY.settings.showFertile} describedBy="h-fertile" />
         </Row>
+        <Row title={COPY.lowRisk.setting} help={COPY.lowRisk.settingHelp} id="h-lowrisk">
+          <Switch on={s.showLowRisk} onChange={(v) => void updateSettings({ showLowRisk: v })} label={COPY.lowRisk.setting} describedBy="h-lowrisk" />
+        </Row>
+        {s.showLowRisk && <p class="set-honest">{COPY.lowRisk.honest}</p>}
       </Group>
 
       <Group id="g-look" title={COPY.settings.appearance}>

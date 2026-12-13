@@ -8,9 +8,9 @@ import { blankDay, DayEditor, sameDay } from 'src/ui/DayEditor';
 import { inRange, periodOn, type Projection } from './helpers';
 const LOC = COPY.calendar.ui;
 
-interface Props { date: ISODate; periods: Period[]; proj: Projection; showFertile: boolean; onDone: () => void }
+interface Props { date: ISODate; periods: Period[]; proj: Projection; showFertile: boolean; lowRisk?: boolean; onDone: () => void }
 
-export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props) {
+export function DaySheetBody({ date, periods, proj, showFertile, lowRisk = false, onDone }: Props) {
   const today = todayISO.value;
   const existing = days.value.find((d) => d.date === date) ?? blankDay(date);
   const [draft, setDraft] = useState<DayLog>(existing);
@@ -22,6 +22,7 @@ export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props
     : inRange(proj.period, date) ? LOC.expected
     : showFertile && proj.ovulation.includes(date) ? LOC.ovulation
     : showFertile && inRange(proj.fertile, date) ? LOC.fertileWindow
+    : lowRisk ? COPY.lowRisk.legend
     : date === today ? LOC.today : null;
 
   /** Run store actions (and the day edits) as ONE undoable step; the toast's Undo reverts exactly that step. */
@@ -41,6 +42,7 @@ export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props
   return (
     <div class="cal-daysheet">
       {label && <p class="cal-sheet__sub">{label}</p>}
+      {lowRisk && label === COPY.lowRisk.legend && <p class="cal-honest cal-honest--sheet">{COPY.lowRisk.honest}</p>}
 
       {(canStart || canEnd || p) && (
         <div class="cal-actions">

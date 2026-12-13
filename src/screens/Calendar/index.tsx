@@ -4,7 +4,8 @@ import { COPY } from 'src/brand';
 import { addDays, fmtLong, fmtShort, monthName, parts, fmtISO, diffDays } from 'src/core/dates';
 import type { ISODate, Period } from 'src/core/types';
 import { addPast, days, periods, prediction, settings, todayISO } from 'src/data/store';
-import { IconChevronLeft, IconChevronRight, IconPlus } from 'src/ui/icons';
+import { IconChevronLeft, IconChevronRight, IconPlus, IconWater } from 'src/ui/icons';
+import { lowRisk as calcLowRisk } from 'src/core/lowrisk';
 import { DaySheetBody } from './DaySheet';
 import { loggedRanges, projections, type Range } from './helpers';
 import { MonthPane, type GridCtx } from './MonthGrid';
@@ -41,6 +42,8 @@ export default function Calendar() {
   const avgPeriod = prediction.value.avgPeriod ?? sets.typicalPeriodLength;
   const logged = useMemo(() => loggedRanges(ps, today, avgPeriod), [ps, today, avgPeriod]);
   const proj = useMemo(() => projections(prediction.value, sets, today), [prediction.value, sets, today]);
+  const low = useMemo(() => calcLowRisk(ps, sets, prediction.value, today), [ps, sets, prediction.value, today]);
+  const lowSet = useMemo(() => new Set(low.days), [low]);
   const logDates = useMemo(() => new Set(days.value.map((d) => d.date)), [days.value]);
 
   const pick: Range | null = picking && pickA ? (() => {
@@ -49,7 +52,7 @@ export default function Calendar() {
   })() : null;
 
   const ctx: GridCtx = {
-    periods: ps, logged, proj, showFertile: sets.showFertile, today, avgPeriod, logDates, pick, pickMode: picking, focus,
+    periods: ps, logged, proj, showFertile: sets.showFertile, lowRisk: lowSet, today, avgPeriod, logDates, pick, pickMode: picking, focus,
     onHover: (d) => picking && pickA && setHover(d),
     onTap: (d) => {
       setFocus(d);
@@ -198,8 +201,12 @@ export default function Calendar() {
           <li><i class="cal-sw cal-sw--period" />{COPY.calendar.legendPeriod}</li>
           <li><i class="cal-sw cal-sw--pred" />{COPY.calendar.legendPredicted}</li>
           {sets.showFertile && <li><i class="cal-sw cal-sw--fertile" />{COPY.calendar.legendFertile}</li>}
+          {low.status === 'ready' && <li><i class="cal-sw cal-sw--low"><IconWater size={14} /></i>{COPY.lowRisk.legend}</li>}
           <li><i class="cal-sw cal-sw--log" />{COPY.calendar.legendLogged}</li>
         </ul>
+        {low.status === 'ready' && <p class="cal-honest">{COPY.lowRisk.honest}</p>}
+        {low.status === 'locked' && <p class="cal-honest">{COPY.lowRisk.unlock(low.have, low.need)}</p>}
+        {low.status === 'variable' && <p class="cal-honest">{COPY.lowRisk.variable}</p>}
       </div>
 
       {!picking && (
@@ -216,7 +223,7 @@ export default function Calendar() {
       <div class="cal-spacer" />
 
       <Sheet open={sheetOpen} onClose={closeSheet} title={sheet?.kind === 'day' ? fmtLong(sheet.date) : sheet?.kind === 'edit' ? COPY.calendar.editPeriod : LOC.confirmTitle}>
-        {sheet?.kind === 'day' && <DaySheetBody key={sheet.date} date={sheet.date} periods={ps} proj={proj} showFertile={sets.showFertile} onDone={closeSheet} />}
+        {sheet?.kind === 'day' && <DaySheetBody key={sheet.date} date={sheet.date} periods={ps} proj={proj} showFertile={sets.showFertile} lowRisk={lowSet.has(sheet.date) && !picking} onDone={closeSheet} />}
         {sheet?.kind === 'edit' && <EditPeriodBody key={sheet.period.id} period={sheet.period} periods={ps} onDone={closeSheet} />}
         {sheet?.kind === 'confirm' && (
           <div class="cal-daysheet">
