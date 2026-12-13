@@ -1,0 +1,34 @@
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
+  padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+.tabbar__brand { display: none; }
+.tabbar__list { display: flex; padding: 0; margin: 0; height: var(--nav-h); max-width: 560px; margin-inline: auto; list-style: none; }
+.tabbar__list li { flex: 1; min-width: 0; }
+.tab {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--muted); text-decoration: none; font-size: var(--fs-xs); font-weight: 600; line-height: 1;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  transition: color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.tab:active { transform: scale(.94); }
+.tab__icon {
+  display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--r-pill);
+  transition: background-color var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-spring);
+}
+.tab--on { color: var(--primary-ink); }
+.tab--on .tab__icon { background: var(--period-soft); color: var(--primary-ink); }
+.tab--on .tab__label { font-weight: 700; }
+@media (hover: hover) and (pointer: fine) { .tab:not(.tab--on):hover { color: var(--ink); } }
+
+@media (min-width: 900px) {
+  .tabbar { top: 0; right: auto; bottom: 0; width: 240px; padding: var(--sp-8) var(--sp-4); border-top: 0; border-right: 1px solid var(--line); }
+  .tabbar__brand { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) var(--sp-8); color: var(--primary); }
+  .tabbar__brand .display { font-size: var(--fs-xl); color: var(--ink); }
+  .tabbar__list { flex-direction: column; height: auto; gap: var(--sp-1); max-width: none; }
+  .tab { flex-direction: row; justify-content: flex-start; gap: var(--sp-3); height: 48px; padding: 0 var(--sp-3); border-radius: var(--r-md); font-size: var(--fs-md); }
+  .tab__icon { width: 28px; height: 28px; background: none !important; }
+  .tab--on { background: var(--period-soft); }
+  @media (hover: hover) and (pointer: fine) { .tab:not(.tab--on):hover { background: var(--surface-2); } }
+}

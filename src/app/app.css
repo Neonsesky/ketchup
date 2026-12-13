@@ -1,0 +1,13 @@
+.boot { min-height: 100dvh; background: var(--bg); }
+.shell__main {
+  width: 100%; max-width: calc(var(--content-max) + 2 * var(--gutter)); margin-inline: auto;
+  padding: calc(var(--safe-t) + var(--sp-4)) var(--gutter) calc(var(--nav-h) + var(--safe-b) + var(--sp-8));
+  animation: screen-in var(--dur-3) var(--ease-out) both;
+}
+.shell__main--solo { padding-bottom: calc(var(--safe-b) + var(--sp-6)); }
+@keyframes screen-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (min-width: 900px) {
+  .shell { padding-left: 240px; }
+  .shell__main { padding-top: var(--sp-10); padding-bottom: var(--sp-16); }
+}

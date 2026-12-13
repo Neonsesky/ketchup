@@ -1,16 +1,42 @@
-// Placeholder owned by W2a (will be replaced). Renders the prediction as text so the build works.
-import { prediction, logStart, logEnd } from 'src/data/store';
-import { BRAND, COPY } from 'src/brand';
+import { useEffect } from 'preact/hooks';
+import { ready, settings } from 'src/data/store';
+import { route } from './router';
+import { applyTheme } from './theme';
+import { TabBar } from './TabBar';
+import { ToastHost } from './ToastHost';
+import Today from 'src/screens/Today';
+import Calendar from 'src/screens/Calendar';
+import Insights from 'src/screens/Insights';
+import SettingsScreen from 'src/screens/Settings';
+import Onboarding from 'src/screens/Onboarding';
+import './app.css';
+
+const SCREENS = { today: Today, calendar: Calendar, insights: Insights, settings: SettingsScreen } as const;
 
 export function App() {
-  const p = prediction.value;
+  useEffect(() => applyTheme(), []);
+  useEffect(() => { window.scrollTo(0, 0); }, [route.value]);
+
+  // Wait for IndexedDB so a returning user never sees a flash of onboarding.
+  if (!ready.value) return <div class="boot" aria-busy="true" />;
+
+  if (!settings.value.onboarded) {
+    return (
+      <>
+        <main class="shell__main shell__main--solo"><Onboarding /></main>
+        <ToastHost />
+      </>
+    );
+  }
+
+  const Screen = SCREENS[route.value];
   return (
-    <main>
-      <h1>{BRAND.name}</h1>
-      <button onClick={() => (p.currentPeriod ? logEnd() : logStart())}>
-        {p.currentPeriod ? COPY.today.endButton : COPY.today.startButton}
-      </button>
-      <pre>{JSON.stringify(p, null, 2)}</pre>
-    </main>
+    <div class="shell">
+      <TabBar />
+      <main class="shell__main" id="main" key={route.value}>
+        <Screen />
+      </main>
+      <ToastHost />
+    </div>
   );
 }

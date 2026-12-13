@@ -1,0 +1,146 @@
+import { useRef, useState } from 'preact/hooks';
+import { COPY } from 'src/brand';
+import { diffDays, fmtLong, fmtShort, parts } from 'src/core/dates';
+import type { ISODate } from 'src/core/types';
+import { periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
+import { go } from 'src/app/router';
+import { haptic } from 'src/app/toast';
+import { CycleDial } from 'src/ui/CycleDial';
+import { IconCheck, IconDrop, IconInfo } from 'src/ui/icons';
+import { LogSheet, type LogMode } from './LogSheet';
+import { QuickLog } from './QuickLog';
+import { T, USER_NAME } from './strings';
+import './Today.css';
+
+let dialDrawn = false; // the draw-on plays once per page load, not on every tab switch
+
+const range = (a: ISODate, b: ISODate) => {
+  if (a === b) return fmtShort(a);
+  const pa = parts(a), pb = parts(b);
+  return pa.m === pb.m ? `${fmtShort(a)}–${pb.d}` : `${fmtShort(a)} – ${fmtShort(b)}`;
+};
+
+function SyncChip() {
+  const url = settings.value.syncUrl;
+  const st = syncState.value;
+  const key = !url ? 'off' : st;
+  const long = !url ? COPY.sync.notConfigured : st === 'idle' && pending.value > 0 ? COPY.sync.pending(pending.value) : COPY.sync[st];
+  return (
+    <button class={`sync sync--${key}`} aria-label={`${COPY.a11y.syncStatus}: ${long}`} title={long}
+      onClick={() => (url ? void syncNow() : go('settings'))}>
+      <span class="sync__pill"><span class="sync__dot" />{T.syncShort[key]}</span>
+    </button>
+  );
+}
+
+export default function Today() {
+  const p = prediction.value;
+  const s = settings.value;
+  const today = todayISO.value;
+  const list = periods.value;
+  const last = list[list.length - 1] ?? null;
+  const open = p.currentPeriod;
+
+  const animate = useRef(!dialDrawn).current;
+  dialDrawn = true;
+  const [sheet, setSheet] = useState<LogMode | null>(null);
+  const [lastMode, setLastMode] = useState<LogMode>('start');
+  const show = (m: LogMode) => { haptic(); setLastMode(m); setSheet(m); };
+
+  const empty = !last || p.cycleDay === null;
+  const cycleLen = Math.round(p.avgCycle ?? s.typicalCycleLength);
+  const periodLen = Math.round(p.avgPeriod ?? s.typicalPeriodLength);
+  const hour = new Date().getHours();
+
+  // centre copy
+  const daysToNext = p.nextStart ? diffDays(today, p.nextStart) : null;
+  let big: number | null = null, line = '', sub = '';
+  if (!empty) {
+    if (open && p.periodDay) { big = p.periodDay; line = T.ofYourPeriod; sub = T.periodLasts(periodLen); }
+    else {
+      big = p.cycleDay;
+      if (p.lateBy > 0) line = COPY.late.title(p.lateBy);
+      else if (daysToNext !== null) { line = COPY.today.nextIn(daysToNext); if (p.windowStart && p.windowEnd) sub = range(p.windowStart, p.windowEnd); }
+    }
+  }
+  const fertileLine = (() => {
+    if (!s.showFertile || empty || open || !p.fertileStart || !p.fertileEnd) return null;
+    if (today >= p.fertileStart && today <= p.fertileEnd) return COPY.today.fertileNow;
+    const n = diffDays(today, p.fertileStart);
+    return n > 0 && n <= 10 ? COPY.today.fertileSoon(n) : null;
+  })();
+
+  const ariaDial = COPY.a11y.cycleDial(empty ? null : p.cycleDay, p.nextStart ? fmtShort(p.nextStart) : null);
+
+  return (
+    <div class="today">
+      <header class="today__head">
+        <div class="today__meta">
+          <p class="today__date">{fmtLong(today)}</p>
+          <SyncChip />
+        </div>
+        <h1 class="today__hi">{T.hi(T.greeting(hour), USER_NAME)}</h1>
+      </header>
+
+      <section class="today__hero" aria-label={COPY.nav.today}>
+        <CycleDial
+          today={today}
+          cycleDay={empty ? null : p.cycleDay}
+          cycleLength={cycleLen}
+          periodStart={open?.start ?? last?.start ?? null}
+          periodEnd={open ? null : last?.end ?? null}
+          periodLength={periodLen}
+          windowStart={p.windowStart}
+          windowEnd={p.windowEnd}
+          fertileStart={p.fertileStart}
+          fertileEnd={p.fertileEnd}
+          showFertile={s.showFertile}
+          animate={animate}
+          label={ariaDial}
+        >
+          {empty ? (
+            <>
+              <span class="dial-c__drop"><IconDrop size={36} /></span>
+              <span class="dial-c__line dial-c__line--strong">{T.emptyTitle}</span>
+              <span class="dial-c__sub">{T.emptyLine}</span>
+            </>
+          ) : (
+            <>
+              <span class="dial-c__day">{T.dayWord}</span>
+              <span class="dial-c__num display" aria-hidden="true">{big}</span>
+              <span class="visually-hidden">{T.dayWord} {big}</span>
+              <span class={`dial-c__line${p.lateBy > 0 && !open ? ' dial-c__line--late' : ''}`}>{line}</span>
+              {sub && <span class="dial-c__sub">{sub}</span>}
+            </>
+          )}
+        </CycleDial>
+
+        {empty && <p class="today__hint">{COPY.today.noData}</p>}
+        {!empty && !open && p.confidence !== 'ok' && <p class="today__hint">{p.confidence === 'none' ? COPY.today.firstGuess : COPY.today.lowConfidence}</p>}
+        {fertileLine && (
+          <p class="today__fertile"><IconInfo size={16} />{fertileLine}<span>{COPY.today.fertileDisclaimer}</span></p>
+        )}
+      </section>
+
+      {!open && p.lateBy > 0 && !empty && (
+        <section class="card late" aria-live="polite">
+          <h2>{COPY.late.title(p.lateBy)}</h2>
+          <p>{p.lateBy >= 14 ? COPY.late.bodyLong : COPY.late.body}</p>
+          <button class="btn btn--secondary" onClick={() => show('start')}>{COPY.late.started}</button>
+        </section>
+      )}
+
+      <button class="hero-btn" onClick={() => show(open ? 'end' : 'start')} aria-label={open ? COPY.a11y.endButton : COPY.a11y.mainButton}>
+        <span class="hero-btn__icon">{open ? <IconCheck size={28} /> : <IconDrop size={28} />}</span>
+        <span class="hero-btn__text">
+          <span class="hero-btn__main">{open ? COPY.today.endButton : COPY.today.startButton}</span>
+          <span class="hero-btn__sub">{open ? COPY.today.endSub : COPY.today.startSub}</span>
+        </span>
+      </button>
+
+      <QuickLog />
+
+      <LogSheet mode={lastMode} open={sheet !== null} onClose={() => setSheet(null)} min={lastMode === 'end' ? open?.start : null} />
+    </div>
+  );
+}
