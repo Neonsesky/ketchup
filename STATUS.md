@@ -31,3 +31,9 @@ Gaps: no Playwright e2e written/run (not in my scope); two devices that both sta
 - Usage: dark via `data-theme="dark"` on any element (or `auto` on :root follows OS). base.css font urls are `/fonts/...` (Vite adds /ketchup/). Import tokens.css before base.css. Use `.btn`, `.btn--secondary`, `.btn--quiet`, `.visually-hidden`, `.display`.
 - Gaps: not tested inside the real Vite build (no app shell yet); Figtree 600 file shipped but base.css loads 400/500/600/700; PNG icons rendered with Chrome, not run through an optimiser; tokens "auto" block duplicates dark values (CSS can't share them).
 - Requests: index.html needs `<link rel="icon" href="icons/favicon.svg">`, apple-touch-icon, and manifest icons (192, 512, maskable-512); theme-color light #FBF3E6 / dark #1D1210.
+
+## W2c Insights + Settings + Onboarding (branch w2c)
+Built: src/screens/Insights (SVG cycle bars + avg line, period dot ladder, ranked symptoms, mood mix, history, empty + low-confidence states), Settings (sync, reminders, cycle steppers, fertile, theme segmented, CSV export/import with preview, install per platform with iOS drawings, double-confirm erase, How-to-connect sheet, About), Onboarding (3 skippable steps, dots, seeds first period via logStart/logEnd).
+Verified headless at 320/390/1280, light+dark, demo+empty; flows (onboarding, export, import, sheets, iOS UA install) scripted in shots/flows.mjs. tsc, vitest (111), vite build pass.
+Requests (strings still local consts, marked TODO(brand.ts)): insights headline/regularity words/mood title/legend; settings "How to connect" steps, import preview/erase step 2, "Installed", "Made for Shady"; onboarding "Hi Shady", promise, chip labels, "Keep it in sync?", "Later — keep it on this phone".
+Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.replayIntro). Erase clears the IDB via openDB('ketchup').clear() + localStorage then reloads; not tested on a real device. Not tested on real iOS hardware.
