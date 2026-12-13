@@ -66,6 +66,8 @@ var VERSION = '1.1.0';
 // Optional: choose your own passphrase instead of a generated one. Put 24+ characters between the quotes,
 // run setup(), then clear it again so the passphrase only lives in Script properties.
 var PRESET_KEY = '';
+// Nirsh's number for the tap-to-text links (filled in the private setup copy only, never in the repo).
+var DEFAULT_PHONE = '';
 
 var MIN_KEY_LEN = 24;        // refuse to serve with a shorter APP_KEY
 var MAX_FAILS = 10;          // wrong keys allowed per window
@@ -548,7 +550,7 @@ function normalizeState_(p) {
     lastLogDate: iso(p.lastLogDate), lowRiskStart: iso(p.lowRiskStart),
     cycleStart: iso(p.cycleStart),
     painDays: painDays_(p.painDays),
-    phone: phoneOf_(p.partnerPhone)
+    phone: phoneOf_(p.partnerPhone) || phoneOf_(DEFAULT_PHONE)
   };
 }
 
@@ -605,7 +607,7 @@ function planReminders_(raw, todayISO, minutesNow) {
 }
 
 /** A random line for `kind`, never one of the last 3 used for it (remembered in Script Properties). */
-function partnerPhone_(p) { return phoneOf_(p && p.partnerPhone) || phoneOf_(settingFromSheet_('partnerPhone')); }
+function partnerPhone_(p) { return phoneOf_(p && p.partnerPhone) || phoneOf_(settingFromSheet_('partnerPhone')) || phoneOf_(DEFAULT_PHONE); }
 
 function memoryFor_(kind) { return kind === 'comfort' || kind === 'textme' ? COMFORT_MEMORY : 3; }
 
