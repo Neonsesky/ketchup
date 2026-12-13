@@ -60,35 +60,36 @@ describe('lowRisk: calendar rule', () => {
     expect(r.fertileFrom).toBe(8);
     expect(r.fertileTo).toBe(19);
   });
-  it('drops are odd cycle days from day 1, never inside the fertile days', () => {
+  it('drops are every cycle day outside the fertile days', () => {
     const { r, last } = run(six, 3);
     // 28-day cycles: fertile 10..17
     expect(r.fertileFrom).toBe(10);
     expect(r.fertileTo).toBe(17);
-    const nums = r.days.map((d) => diffDays(last, d) + 1);
-    for (const n of nums.filter((n) => n <= 28)) {
-      expect(n % 2).toBe(1);
-      expect(n < 10 || n > 17).toBe(true);
-    }
+    const nums = r.days.map((d) => diffDays(last, d) + 1).filter((n) => n <= 28);
+    expect(nums).toEqual([4, 5, 6, 7, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
+  });
+  it('consecutive days 20, 21, 22 are all marked outside the fertile days', () => {
+    const { r, last } = run(six, 19); // cycle day 20
+    for (const n of [20, 21, 22]) expect(r.days).toContain(addDays(last, n - 1));
   });
   it('never marks the past', () => {
     const { r, today } = run(six, 6);
     expect(r.days.every((d) => d >= today)).toBe(true);
   });
   it('marks today when it qualifies and says so', () => {
-    const { r, today } = run(six, 4); // cycle day 5, odd
+    const { r, today } = run(six, 4); // cycle day 5
     expect(r.days).toContain(today);
     expect(r.today).toBe(true);
   });
-  it('even cycle day is not a drop and points at the next one', () => {
+  it('the next day is a drop too (contiguous)', () => {
     const { r, today } = run(six, 5); // cycle day 6
-    expect(r.today).toBe(false);
-    expect(r.nextDay).toBe(addDays(today, 1));
+    expect(r.today).toBe(true);
+    expect(r.days).toContain(addDays(today, 1));
   });
-  it('inside fertile days: next drop is after the fertile days', () => {
+  it('inside fertile days: next drop is right after the fertile days', () => {
     const { r, last } = run(six, 11); // cycle day 12
     expect(r.today).toBe(false);
-    expect(r.nextDay).toBe(addDays(last, 18)); // day 19 is odd and past day 17
+    expect(r.nextDay).toBe(addDays(last, 17)); // day 18, first past day 17
   });
   it('covers the next predicted cycle but not the one after', () => {
     const { r, pred } = run(six, 3);
