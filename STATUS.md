@@ -31,3 +31,13 @@ Gaps: no Playwright e2e written/run (not in my scope); two devices that both sta
 - Usage: dark via `data-theme="dark"` on any element (or `auto` on :root follows OS). base.css font urls are `/fonts/...` (Vite adds /ketchup/). Import tokens.css before base.css. Use `.btn`, `.btn--secondary`, `.btn--quiet`, `.visually-hidden`, `.display`.
 - Gaps: not tested inside the real Vite build (no app shell yet); Figtree 600 file shipped but base.css loads 400/500/600/700; PNG icons rendered with Chrome, not run through an optimiser; tokens "auto" block duplicates dark values (CSS can't share them).
 - Requests: index.html needs `<link rel="icon" href="icons/favicon.svg">`, apple-touch-icon, and manifest icons (192, 512, maskable-512); theme-color light #FBF3E6 / dark #1D1210.
+
+## W2b Calendar (src/screens/Calendar/**)
+Built: default-export `Calendar` (index.tsx). Month grid (Mon start, role=grid, per-day aria-labels, roving tabindex, arrows/Home/End/PageUp/PageDown), pill bands with caps across rows, dashed expected days (next 3 cycles), fertile dots (only if showFertile), today ring, DayLog dot, legend; swipe between months (touch pointer events, 1:1 tracking, velocity/distance release, reduced-motion = instant); day sheet (Start/End here, Not a period day = trim/split via `planRemoveDay`, flow/symptoms/mood/note editor); add-past two-tap range mode + confirm sheet "Save period (Dec 8 – Dec 10)" + Undo toast; Periods list (last 12) with edit sheet (dates, still going, delete) and delete + Undo.
+Tests (real): `npx tsc --noEmit` clean; `npx vitest run` 7 files, 118 tests pass (new tests/unit/calendar-helpers.test.ts, 7); `npx vite build` OK (Calendar not yet routed, so bundle unchanged).
+Headless Playwright (system Chrome) on demo + empty at 320/390/1280, light/dark: shots/calendar/*.png; scripted interaction run verified split + undo, swipe both ways, keyboard focus crossing, add-past, edit sheet.
+Gaps: local Sheet.tsx + Toast.tsx exist because src/app had none (W3a: swap for app primitives, and unify DayEditor chips with Today). Cells are ~42px wide at 320 (48px tall). "Not a period day" on a split = 2 store actions (Undo toast rewinds both). Opening a sheet dismisses the toast. Not tested on a real touch device; no e2e.
+### Requests
+- brand.ts COPY.calendar: move strings from src/screens/Calendar/strings.ts (startHere, endHere, notPeriod, periodsTitle, pickFirst/pickLast, savePeriod(range), editTitle, overlap...).
+- core/merge: a `removePeriodDay(periods, date, today)` helper (logic lives in Calendar/helpers.ts `planRemoveDay`).
+- App shell: mount Calendar via `import Calendar from 'src/screens/Calendar'`; it pads for the tab bar with --nav-h and positions its toast above it.
