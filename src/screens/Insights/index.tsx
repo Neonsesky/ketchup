@@ -7,28 +7,7 @@ import { Icon } from 'src/ui/icons';
 import './insights.css';
 
 /* TODO(brand.ts): move these strings into COPY.insights (see STATUS Requests). */
-const T = {
-  headline: (avg: number, word: string) => `Your cycles average ${avg} days and are ${word}.`,
-  headlineEarly: 'Your first cycle is underway.',
-  headlinePeriodOnly: (n: number) => `Your periods last about ${n} ${n === 1 ? 'day' : 'days'}.`,
-  daysUnit: 'days',
-  avgCycleSub: 'between periods',
-  avgPeriodSub: 'of bleeding',
-  swing: (sd: number) => `Give or take ${sd} ${sd === 1 ? 'day' : 'days'} from cycle to cycle.`,
-  avgLine: (n: number) => `Avg ${n}`,
-  moodTitle: 'How you have been feeling',
-  moodNone: 'Log how you feel on Today and the mix shows up here.',
-  windowNote: (n: number) => `Across the last ${n} ${n === 1 ? 'cycle' : 'cycles'}`,
-  periodLenSub: 'Each dot is a day of bleeding.',
-  inProgress: 'In progress',
-  showAll: 'Show all',
-  showLess: 'Show fewer',
-  periodDays: (n: number) => `${n} d period`,
-  emptyHint: 'Tap the big button on Today when your next one starts.',
-  longest: 'Longest',
-  shortest: 'Shortest',
-  barsLabel: 'Cycle lengths in days',
-};
+const T = COPY.insights.ui;
 
 const regWord = (sd: number) => (sd <= 1.5 ? 'very regular' : sd <= 3 ? 'fairly regular' : 'quite variable');
 

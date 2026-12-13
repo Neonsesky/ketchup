@@ -9,9 +9,9 @@ import { DaySheetBody } from './DaySheet';
 import { loggedRanges, projections, type Range } from './helpers';
 import { MonthPane, type GridCtx } from './MonthGrid';
 import { EditPeriodBody, PeriodsList } from './PeriodsList';
-import { Sheet } from './Sheet';
-import { LOC } from './strings';
-import { hideToast, showToast, Toasts } from './Toast';
+import { Sheet } from 'src/app/Sheet';
+import { dismissToast, showToast } from 'src/app/toast';
+const LOC = COPY.calendar.ui;
 
 type SheetState = { kind: 'day'; date: ISODate } | { kind: 'edit'; period: Period } | { kind: 'confirm'; start: ISODate; end: ISODate };
 
@@ -59,7 +59,7 @@ export default function Calendar() {
     },
   };
 
-  function openSheet(s: SheetState) { hideToast(); setSheet(s); setSheetOpen(true); }
+  function openSheet(s: SheetState) { dismissToast(); setSheet(s); setSheetOpen(true); }
   function closeSheet() { setSheetOpen(false); }
   function stopPicking() { setPicking(false); setPickA(null); setHover(null); }
 
@@ -214,12 +214,11 @@ export default function Calendar() {
       <PeriodsList periods={ps} onEdit={(p) => openSheet({ kind: 'edit', period: p })} />
       <div class="cal-spacer" />
 
-      <Sheet open={sheetOpen} onClose={closeSheet} label={sheet?.kind === 'day' ? `${COPY.calendar.dayDetails}, ${fmtLong(sheet.date)}` : sheet?.kind === 'edit' ? COPY.calendar.editPeriod : LOC.confirmTitle}>
+      <Sheet open={sheetOpen} onClose={closeSheet} title={sheet?.kind === 'day' ? fmtLong(sheet.date) : sheet?.kind === 'edit' ? COPY.calendar.editPeriod : LOC.confirmTitle}>
         {sheet?.kind === 'day' && <DaySheetBody key={sheet.date} date={sheet.date} periods={ps} proj={proj} showFertile={sets.showFertile} onDone={closeSheet} />}
         {sheet?.kind === 'edit' && <EditPeriodBody key={sheet.period.id} period={sheet.period} periods={ps} onDone={closeSheet} />}
         {sheet?.kind === 'confirm' && (
           <div class="cal-daysheet">
-            <h2 class="cal-sheet__title">{LOC.confirmTitle}</h2>
             <p class="cal-sheet__sub">{COPY.common.days(diffDays(sheet.start, sheet.end) + 1)}</p>
             <div class="cal-actions">
               <button
@@ -227,12 +226,12 @@ export default function Calendar() {
                 class="btn"
                 onClick={async () => {
                   const { start, end } = sheet;
-                  await addPast(start, end);
+                  const t = await addPast(start, end);
                   navigator.vibrate?.(10);
                   closeSheet();
                   stopPicking();
                   setView({ y: parts(start).y, m: parts(start).m });
-                  showToast(COPY.toast.periodAdded, 1);
+                  showToast(COPY.toast.periodAdded, { undo: t });
                 }}
               >
                 {LOC.savePeriod(sheet.start === sheet.end ? fmtShort(sheet.start) : `${fmtShort(sheet.start)} – ${fmtShort(sheet.end)}`)}
@@ -242,7 +241,6 @@ export default function Calendar() {
           </div>
         )}
       </Sheet>
-      <Toasts />
     </main>
   );
 }

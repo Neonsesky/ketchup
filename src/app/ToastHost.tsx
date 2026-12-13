@@ -25,6 +25,9 @@ export function ToastHost() {
       {shown && (
         <div class={`toast${vis ? ' toast--in' : ''}`} key={shown.id}>
           <span class="toast__msg">{shown.message}</span>
+          {shown.action && (
+            <button class="toast__undo" onClick={() => shown.action!.run()}>{shown.action.label}</button>
+          )}
           {shown.undoable && (
             <button class="toast__undo" onClick={() => void runToastUndo()}>
               {COPY.common.undo}

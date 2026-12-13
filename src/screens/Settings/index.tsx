@@ -7,51 +7,12 @@ import { today } from 'src/core/dates';
 import { COPY, BRAND } from 'src/brand';
 import { Icon, IconCheck, IconChevronRight, IconDownload, IconInfo, IconSync, IconTrash, IconUpload } from 'src/ui/icons';
 import pkg from '../../../package.json';
-import { Sheet } from './Sheet';
+import { Sheet } from 'src/app/Sheet';
 import { InstallBody, useInstall } from './install';
 import './settings.css';
 
 /* TODO(brand.ts): move into COPY.settings (see STATUS Requests). */
-const T = {
-  themeShort: { auto: 'Auto', light: 'Light', dark: 'Dark' },
-  howTo: 'How to connect',
-  howToTitle: 'Connect your own Google Sheet',
-  howToIntro: 'Your data lives in a Sheet in your Google account. You do this once, in about ten minutes.',
-  howToFull: 'The full guide with every screen is SETUP.md in the project.',
-  steps: [
-    ['Make the sheet', 'Go to sheets.google.com, start a blank spreadsheet and name it Ketchup data. Open Extensions, then Apps Script.'],
-    ['Paste the code', 'Replace everything in Code.gs with the contents of apps-script/Code.gs. Do the same for the appsscript.json manifest, then Save.'],
-    ['Run setup', 'Pick the function setup, tap Run and approve the permissions. Copy the key shown in the execution log. That is your passphrase.'],
-    ['Publish it', 'Deploy, New deployment, type Web app. Execute as Me, access Anyone. Copy the Web app URL.'],
-    ['Connect Ketchup', 'Paste the URL and the passphrase in Settings, Sync, then tap Connect.'],
-    ['Reminders (optional)', 'Run installDailyTrigger in Apps Script, then turn on Reminders here. A calendar called Ketchup appears in Google Calendar.'],
-  ] as const,
-  connect: 'Connect',
-  saveAndSync: 'Save and sync',
-  connected: 'Connected',
-  urlPh: 'https://script.google.com/macros/s/…/exec',
-  keyPh: 'xxxxx-xxxxx-xxxxx-xxxxx',
-  justNow: 'just now',
-  fertileTitle: 'Fertile window',
-  periodShort: 'Period',
-  daysSuffix: 'days',
-  dec: (what: string) => `Fewer days: ${what}`,
-  inc: (what: string) => `More days: ${what}`,
-  importTitle: 'Import this file?',
-  importFound: (p: number, d: number) => `Found ${p} ${p === 1 ? 'period' : 'periods'} and ${d} ${d === 1 ? 'day' : 'days'}.`,
-  importMerge: 'They are merged with what you already have. Nothing is overwritten without an undo.',
-  importGo: 'Import',
-  eraseStep2: 'Last check',
-  eraseStep2Body: (p: number, d: number) => `This removes ${p} ${p === 1 ? 'period' : 'periods'} and ${d} ${d === 1 ? 'day' : 'days'} from this device. It cannot be undone.`,
-  eraseContinue: 'Continue',
-  eraseGo: 'Erase everything',
-  installed: 'Installed',
-  installHelp: 'Opens like an app, works offline.',
-  madeFor: 'Made for Shady',
-  undoLabel: COPY.common.undo,
-  fertileDisclaimer: COPY.today.fertileDisclaimer,
-  exportRows: (p: number) => `${p} ${p === 1 ? 'period' : 'periods'}`,
-};
+const T = { ...COPY.settings.ui, undoLabel: COPY.common.undo, fertileDisclaimer: COPY.today.fertileDisclaimer };
 
 function relTime(iso: string | null, now = Date.now()): string {
   if (!iso) return '';
@@ -154,7 +115,7 @@ export default function Settings() {
   const [showKey, setShowKey] = useState(false);
   const [sheet, setSheet] = useState<null | 'how' | 'install' | 'erase' | 'import'>(null);
   const [eraseStep, setEraseStep] = useState(1);
-  const [note, setNote] = useState<{ text: string; undo?: boolean } | null>(null);
+  const [note, setNote] = useState<{ text: string; undo?: number } | null>(null);
   const [preview, setPreview] = useState<{ text: string; parsed: ParsedCSV } | null>(null);
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
@@ -224,7 +185,7 @@ export default function Settings() {
     try {
       const r = await importCSV(preview.text);
       navigator.vibrate?.(10);
-      setNote({ text: COPY.settings.importDone(r.periods, r.days) + (r.skipped ? `. ${COPY.settings.importSkipped(r.skipped)}` : ''), undo: true });
+      setNote({ text: COPY.settings.importDone(r.periods, r.days) + (r.skipped ? `. ${COPY.settings.importSkipped(r.skipped)}` : ''), undo: r.token ?? undefined });
     } catch {
       setNote({ text: COPY.errors.importFailed });
     }
@@ -239,7 +200,7 @@ export default function Settings() {
     location.reload();
   };
 
-  const closeSheet = () => { setSheet(null); setEraseStep(1); };
+  const closeSheet = () => setSheet(null);
 
   return (
     <main class="set" aria-labelledby="set-title">
@@ -320,7 +281,7 @@ export default function Settings() {
           <p class="set-note" role="status">
             <IconCheck size={18} />
             <span>{note.text}</span>
-            {note.undo && <button type="button" class="set-note-undo" onClick={() => { void undo(); setNote(null); }}>{T.undoLabel}</button>}
+            {note.undo !== undefined && <button type="button" class="set-note-undo" onClick={() => { void undo(note.undo); setNote(null); }}>{T.undoLabel}</button>}
           </p>
         )}
         <ActionRow icon={<IconTrash size={22} />} title={COPY.settings.eraseAll} danger onClick={() => { setEraseStep(1); setSheet('erase'); }} />
@@ -350,8 +311,7 @@ export default function Settings() {
         <ActionRow icon={<IconInfo size={22} />} title={COPY.settings.replayIntro} onClick={() => void updateSettings({ onboarded: false })} />
       </Group>
 
-      {sheet === 'how' && (
-        <Sheet title={T.howToTitle} onClose={closeSheet}>
+      <Sheet open={sheet === 'how'} title={T.howToTitle} onClose={closeSheet}>
           <p class="set-sheet-lead">{T.howToIntro}</p>
           <ol class="set-how" role="list">
             {T.steps.map(([h, b], i) => (
@@ -361,29 +321,25 @@ export default function Settings() {
           <p class="set-help">{T.howToFull}</p>
           <button type="button" class="btn set-wide" onClick={closeSheet}>{COPY.common.done}</button>
         </Sheet>
-      )}
 
-      {sheet === 'install' && (
-        <Sheet title={COPY.install.title} onClose={closeSheet}>
+      <Sheet open={sheet === 'install'} title={COPY.install.title} onClose={closeSheet}>
           <InstallBody kind={install.kind} onPrompt={() => void install.prompt()} />
           <button type="button" class="btn set-wide" onClick={closeSheet}>{COPY.common.done}</button>
         </Sheet>
-      )}
 
-      {sheet === 'import' && preview && (
-        <Sheet title={T.importTitle} onClose={() => { closeSheet(); setPreview(null); }}>
+      <Sheet open={sheet === 'import' && !!preview} title={T.importTitle} onClose={closeSheet}>
+        {preview && (<>
           <p class="set-sheet-lead"><strong>{T.importFound(preview.parsed.periods.length, preview.parsed.days.length)}</strong></p>
           {preview.parsed.skipped > 0 && <p class="set-help">{COPY.settings.importSkipped(preview.parsed.skipped)}</p>}
           <p class="set-help">{T.importMerge}</p>
           <div class="set-btns set-btns--end">
-            <button type="button" class="btn btn--secondary" onClick={() => { closeSheet(); setPreview(null); }}>{COPY.common.cancel}</button>
+            <button type="button" class="btn btn--secondary" onClick={closeSheet}>{COPY.common.cancel}</button>
             <button type="button" class="btn" disabled={busy} onClick={() => void confirmImport()}>{T.importGo}</button>
           </div>
-        </Sheet>
-      )}
+        </>)}
+      </Sheet>
 
-      {sheet === 'erase' && (
-        <Sheet title={eraseStep === 1 ? COPY.settings.eraseConfirm : T.eraseStep2} onClose={closeSheet}>
+      <Sheet open={sheet === 'erase'} title={eraseStep === 1 ? COPY.settings.eraseConfirm : T.eraseStep2} onClose={closeSheet}>
           <p class="set-sheet-lead">{eraseStep === 1 ? COPY.settings.eraseConfirmBody : T.eraseStep2Body(periods.value.length, days.value.length)}</p>
           <div class="set-btns set-btns--end">
             <button type="button" class="btn btn--secondary" onClick={closeSheet}>{COPY.common.cancel}</button>
@@ -392,7 +348,6 @@ export default function Settings() {
               : <button type="button" class="btn btn--danger" disabled={busy} onClick={() => void erase()}>{T.eraseGo}</button>}
           </div>
         </Sheet>
-      )}
     </main>
   );
 }

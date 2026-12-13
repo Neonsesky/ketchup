@@ -155,6 +155,49 @@ describe('undo', () => {
     expect(row.kind === 'period' && row.row.deleted).toBe(true);
     expect(row.kind === 'period' && row.row.updated_at > '2026-01-01T00:00:01.000Z').toBe(true);
   });
+  it('undo(token) reverts that action, not the latest one', async () => {
+    const s = mkStore();
+    await s.init();
+    const t1 = await s.addPast('2026-01-01', '2026-01-05');
+    const t2 = await s.addPast('2026-02-01', '2026-02-05');
+    expect(t1).not.toBeNull();
+    expect(t2).not.toBe(t1);
+    expect(await s.undo(t1!)).toBe(true);
+    expect(s.periods.value.map((p) => p.start)).toEqual(['2026-02-01']);
+    expect(await s.undo(t1!)).toBe(false); // already used
+    expect(await s.undo()).toBe(true); // latest remaining = t2
+    expect(s.periods.value).toEqual([]);
+  });
+  it('undo(token) does not clobber a later edit to the same row', async () => {
+    let t = 0;
+    const s = mkStore({ now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++t)).toISOString() });
+    await s.init();
+    const t1 = await s.addPast('2026-01-01', '2026-01-05');
+    await s.updatePeriod({ ...s.periods.value[0], end: '2026-01-07' });
+    await s.undo(t1!);
+    expect(s.periods.value[0].end).toBe('2026-01-07'); // the later edit is untouched
+  });
+  it('a no-op action returns a null token', async () => {
+    const s = mkStore();
+    await s.init();
+    await s.logStart('2026-03-08');
+    expect(await s.logStart('2026-03-08')).toBeNull();
+  });
+  it('batch() makes several actions one undo step, removeDay splits in one step', async () => {
+    const s = mkStore({ today: () => '2026-03-20' });
+    await s.init();
+    await s.addPast('2026-03-01', '2026-03-07');
+    const t = await s.removeDay('2026-03-04');
+    expect(s.periods.value.map((p) => [p.start, p.end])).toEqual([['2026-03-01', '2026-03-03'], ['2026-03-05', '2026-03-07']]);
+    await s.undo(t!);
+    expect(s.periods.value.map((p) => [p.start, p.end])).toEqual([['2026-03-01', '2026-03-07']]);
+    const b = await s.batch(async () => { await s.logStart('2026-03-18'); await s.saveDay({ date: '2026-03-18', flow: 'light', symptoms: [], mood: null, note: '', updated_at: '', deleted: false }); });
+    expect(s.periods.value).toHaveLength(2);
+    expect(s.days.value).toHaveLength(1);
+    await s.undo(b!);
+    expect(s.periods.value).toHaveLength(1);
+    expect(s.days.value).toHaveLength(0);
+  });
   it('undo with nothing to undo resolves false', async () => {
     const s = mkStore();
     await s.init();

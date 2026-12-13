@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import { COPY } from 'src/brand';
+import { BRAND, COPY } from 'src/brand';
 import { diffDays, fmtLong, fmtShort, parts } from 'src/core/dates';
 import type { ISODate } from 'src/core/types';
 import { periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
@@ -9,8 +9,8 @@ import { CycleDial } from 'src/ui/CycleDial';
 import { IconCheck, IconDrop, IconInfo } from 'src/ui/icons';
 import { LogSheet, type LogMode } from './LogSheet';
 import { QuickLog } from './QuickLog';
-import { T, USER_NAME } from './strings';
 import './Today.css';
+const T = COPY.today.ui;
 
 let dialDrawn = false; // the draw-on plays once per page load, not on every tab switch
 
@@ -79,7 +79,7 @@ export default function Today() {
           <p class="today__date">{fmtLong(today)}</p>
           <SyncChip />
         </div>
-        <h1 class="today__hi">{T.hi(T.greeting(hour), USER_NAME)}</h1>
+        <h1 class="today__hi">{T.hi(T.greeting(hour), BRAND.nickname)}</h1>
       </header>
 
       <section class="today__hero" aria-label={COPY.nav.today}>

@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 import { COPY } from 'src/brand';
-import { diffDays, fmtLong, fmtShort } from 'src/core/dates';
+import { diffDays, fmtShort } from 'src/core/dates';
 import type { DayLog, ISODate, Period } from 'src/core/types';
-import { addPast, days, logStart, removePeriod, saveDay, todayISO, updatePeriod } from 'src/data/store';
-import { blankDay, DayEditor, sameDay } from './DayEditor';
-import { inRange, periodOn, planRemoveDay, type Projection } from './helpers';
-import { LOC } from './strings';
-import { showToast } from './Toast';
+import { batch, days, logStart, removeDay, saveDay, todayISO, updatePeriod } from 'src/data/store';
+import { showToast } from 'src/app/toast';
+import { blankDay, DayEditor, sameDay } from 'src/ui/DayEditor';
+import { inRange, periodOn, type Projection } from './helpers';
+const LOC = COPY.calendar.ui;
 
 interface Props { date: ISODate; periods: Period[]; proj: Projection; showFertile: boolean; onDone: () => void }
 
@@ -24,23 +24,22 @@ export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props
     : showFertile && inRange(proj.fertile, date) ? LOC.fertileWindow
     : date === today ? LOC.today : null;
 
-  /** Run store actions, then close with one toast whose Undo rewinds every step. */
+  /** Run store actions (and the day edits) as ONE undoable step; the toast's Undo reverts exactly that step. */
   async function run(message: string, actions: Array<() => Promise<unknown>>, withDay = true) {
-    let steps = 0;
-    for (const a of actions) { await a(); steps++; }
-    if (withDay && dirty) { await saveDay(draft); steps++; }
+    const token = await batch(async () => {
+      for (const a of actions) await a();
+      if (withDay && dirty) await saveDay(draft);
+    });
     navigator.vibrate?.(10);
     onDone();
-    showToast(message, steps);
+    showToast(message, { undo: token });
   }
 
   const canStart = !future && !p;
   const canEnd = !future && !!p && p.end !== date;
-  const steps = p ? planRemoveDay(periods, date, today) : [];
 
   return (
     <div class="cal-daysheet">
-      <h2 class="cal-sheet__title">{fmtLong(date)}</h2>
       {label && <p class="cal-sheet__sub">{label}</p>}
 
       {(canStart || canEnd || p) && (
@@ -55,13 +54,7 @@ export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props
             <button
               type="button"
               class="btn btn--secondary"
-              onClick={() =>
-                run(LOC.dayCleared, steps.map((s) => () =>
-                  s.kind === 'update' ? updatePeriod(s.period)
-                  : s.kind === 'remove' ? removePeriod(s.id)
-                  : s.kind === 'addPast' ? addPast(s.start, s.end)
-                  : logStart(s.date)))
-              }
+              onClick={() => run(LOC.dayCleared, [() => removeDay(date)])}
             >
               {LOC.notPeriod}
             </button>
@@ -73,7 +66,7 @@ export function DaySheetBody({ date, periods, proj, showFertile, onDone }: Props
         <p class="cal-hint">{LOC.futureDay}</p>
       ) : (
         <>
-          <DayEditor value={draft} onChange={setDraft} />
+          <DayEditor value={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
           <div class="cal-actions cal-actions--end">
             <button type="button" class="btn btn--quiet" onClick={onDone}>{COPY.common.cancel}</button>
             <button

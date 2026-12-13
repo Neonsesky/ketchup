@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { startPeriod, endPeriod, addPastPeriod, deletePeriod, isPeriodDay } from 'src/core/merge';
+import { startPeriod, endPeriod, addPastPeriod, deletePeriod, isPeriodDay, removePeriodDay, dedupePeriods } from 'src/core/merge';
 import { mk } from './helpers';
 
 const NOW = '2026-06-01T10:00:00.000Z';
@@ -152,5 +152,85 @@ describe('deletePeriod / isPeriodDay', () => {
     expect(isPeriodDay(ps, '2026-01-03', '2026-01-04')).toBe(true);
     expect(isPeriodDay(ps, '2026-01-05', '2026-01-04')).toBe(false);
     expect(isPeriodDay(ps, '2025-12-31', '2026-01-04')).toBe(false);
+  });
+});
+
+describe('removePeriodDay', () => {
+  const T = '2026-06-01';
+  it('does nothing on a non-period day', () => {
+    const ps = [mk('2026-05-01', '2026-05-05')];
+    expect(removePeriodDay(ps, '2026-05-09', T, o)).toBe(ps);
+  });
+  it('trims the first day', () => {
+    const r = live(removePeriodDay([mk('2026-05-01', '2026-05-05')], '2026-05-01', T, o));
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ start: '2026-05-02', end: '2026-05-05', updated_at: NOW });
+  });
+  it('trims the last day', () => {
+    const r = live(removePeriodDay([mk('2026-05-01', '2026-05-05')], '2026-05-05', T, o));
+    expect(r[0]).toMatchObject({ start: '2026-05-01', end: '2026-05-04' });
+  });
+  it('soft-deletes a one-day period', () => {
+    const r = removePeriodDay([mk('2026-05-01', '2026-05-01')], '2026-05-01', T, o);
+    expect(live(r)).toHaveLength(0);
+    expect(r[0]).toMatchObject({ deleted: true, updated_at: NOW });
+  });
+  it('splits a period in the middle (head keeps the id, tail is new)', () => {
+    const p = mk('2026-05-01', '2026-05-07');
+    const r = live(removePeriodDay([p], '2026-05-04', T, o));
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ id: p.id, start: '2026-05-01', end: '2026-05-03' });
+    expect(r[1]).toMatchObject({ start: '2026-05-05', end: '2026-05-07' });
+    expect(r[1].id).not.toBe(p.id);
+  });
+  it('splitting an open period leaves an open tail; removing today of an open one-day period deletes it', () => {
+    const r = live(removePeriodDay([mk('2026-05-30', null)], '2026-05-31', T, o));
+    expect(r.map((p) => [p.start, p.end])).toEqual([['2026-05-30', '2026-05-30'], ['2026-06-01', null]]);
+    expect(live(removePeriodDay([mk(T, null)], T, T, o))).toHaveLength(0);
+  });
+  it('removing today from an open period ends it yesterday; a mid day leaves an open tail', () => {
+    const T2 = '2026-12-13';
+    const r = live(removePeriodDay([mk('2026-12-10', null)], T2, T2, o));
+    expect(r.map((p) => [p.start, p.end])).toEqual([['2026-12-10', '2026-12-12']]);
+  });
+  it('never mutates its input and keeps untouched rows by reference', () => {
+    const a = mk('2026-04-01', '2026-04-05'), b = mk('2026-05-01', '2026-05-05');
+    const snap = JSON.stringify([a, b]);
+    const r = removePeriodDay([a, b], '2026-05-05', T, o);
+    expect(JSON.stringify([a, b])).toBe(snap);
+    expect(r[0]).toBe(a);
+  });
+});
+
+describe('dedupePeriods', () => {
+  it('leaves distinct periods alone and returns the same array', () => {
+    const ps = [mk('2026-01-01', '2026-01-05'), mk('2026-01-29', '2026-02-02')];
+    expect(dedupePeriods(ps, NOW)).toBe(ps);
+  });
+  it('merges starts 1 day apart: earliest survives, other is soft-deleted with a fresh updated_at', () => {
+    const a = mk('2026-03-10', null), b = mk('2026-03-11', null);
+    const r = dedupePeriods([b, a], NOW);
+    expect(live(r)).toHaveLength(1);
+    expect(live(r)[0]).toMatchObject({ id: a.id, start: '2026-03-10', end: null });
+    expect(r.find((p) => p.id === b.id)).toMatchObject({ deleted: true, updated_at: NOW });
+  });
+  it('unions the end (closed wins over nothing, latest end wins, open stays open)', () => {
+    const a = mk('2026-03-10', '2026-03-13'), b = mk('2026-03-12', '2026-03-16');
+    expect(live(dedupePeriods([a, b], NOW))[0]).toMatchObject({ start: '2026-03-10', end: '2026-03-16', updated_at: NOW });
+    const c = mk('2026-03-10', '2026-03-13'), d = mk('2026-03-11', null);
+    expect(live(dedupePeriods([c, d], NOW))[0].end).toBeNull();
+  });
+  it('does not merge starts 2 days apart when there is a gap day, but does when they adjoin', () => {
+    expect(live(dedupePeriods([mk('2026-03-10', '2026-03-10'), mk('2026-03-12', '2026-03-15')], NOW))).toHaveLength(2);
+    expect(live(dedupePeriods([mk('2026-03-10', '2026-03-11'), mk('2026-03-12', '2026-03-15')], NOW))).toHaveLength(1);
+  });
+  it('does not merge periods more than 2 days apart even if one is long', () => {
+    expect(live(dedupePeriods([mk('2026-03-10', '2026-03-20'), mk('2026-03-14', '2026-03-16')], NOW))).toHaveLength(2);
+  });
+  it('is deterministic regardless of input order and ignores already-deleted rows', () => {
+    const a = mk('2026-03-10', null, { id: 'aa' }), b = mk('2026-03-10', null, { id: 'bb' });
+    const dead = mk('2026-03-11', null, { deleted: true });
+    expect(live(dedupePeriods([b, a, dead], NOW))[0].id).toBe('aa');
+    expect(live(dedupePeriods([a, b, dead], NOW))[0].id).toBe('aa');
   });
 });

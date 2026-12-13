@@ -53,3 +53,15 @@ Built: src/screens/Insights (SVG cycle bars + avg line, period dot ladder, ranke
 Verified headless at 320/390/1280, light+dark, demo+empty; flows (onboarding, export, import, sheets, iOS UA install) scripted in shots/flows.mjs. tsc, vitest (111), vite build pass.
 Requests (strings still local consts, marked TODO(brand.ts)): insights headline/regularity words/mood title/legend; settings "How to connect" steps, import preview/erase step 2, "Installed", "Made for Shady"; onboarding "Hi Shady", promise, chip labels, "Keep it in sync?", "Later — keep it on this phone".
 Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.replayIntro). Erase clears the IDB via openDB('ketchup').clear() + localStorage then reloads; not tested on a real device. Not tested on real iOS hardware.
+
+## W3a — Integration + polish (done)
+- One Sheet/Toast (src/app); Calendar/Settings private Sheet/Toast deleted. One DayEditor (src/ui/DayEditor.tsx + .css) used by Today card and Calendar day sheet.
+- All screen strings now in src/brand.ts (COPY.<screen>.ui); Today/Calendar strings.ts deleted. Nickname lives once: BRAND.nickname.
+- core: removePeriodDay + dedupePeriods (merge.ts); store applies dedupe after every pull and queues folded rows. Tests added in merge, store, sync (two devices offline).
+- Undo is token-based: store actions return an UndoToken; showToast({undo: token}) reverts exactly that action without clobbering later edits. store.batch() groups a day-sheet save + period change into one step.
+- showFertile default false (demo sets true). Fertile = diamond (--fertile-mark), ovulation = ring; "has log" = round dot. Legend/dots absent when off (verified 0 nodes).
+- Calendar cells 44px wide at 320 (measured). Insights bars color-mix primary 70%. Section h2s unified to fs-lg display.
+- SW: registerType 'prompt' + toast "New version ready · Refresh" (main.tsx). Press scale .97 on hero/tab/chips.
+- Routing: hash routes; vite preview --base /ketchup/ serves index, sw.js, manifest, #/calendar OK. No 404.html needed.
+- Worktrees removed; scripts kept in shots/ (final.mjs, flows-final.mjs, shoot-calendar.mjs). shots/**/*.png gitignored.
+- Gaps: no real-device check; SW update toast not exercised in a browser.

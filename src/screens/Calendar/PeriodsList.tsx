@@ -5,8 +5,8 @@ import type { Period } from 'src/core/types';
 import { removePeriod, todayISO, updatePeriod } from 'src/data/store';
 import { IconEdit, IconTrash } from 'src/ui/icons';
 import { fmtRange, overlapsOther } from './helpers';
-import { LOC } from './strings';
-import { showToast } from './Toast';
+import { showToast } from 'src/app/toast';
+const LOC = COPY.calendar.ui;
 
 export function PeriodsList({ periods, onEdit }: { periods: Period[]; onEdit: (p: Period) => void }) {
   const today = todayISO.value;
@@ -32,7 +32,7 @@ export function PeriodsList({ periods, onEdit }: { periods: Period[]; onEdit: (p
                   type="button"
                   class="cal-icon-btn"
                   aria-label={`${COPY.common.delete}, ${range}`}
-                  onClick={async () => { await removePeriod(p.id); navigator.vibrate?.(10); showToast(COPY.toast.periodDeleted, 1); }}
+                  onClick={async () => { const t = await removePeriod(p.id); navigator.vibrate?.(10); showToast(COPY.toast.periodDeleted, { undo: t }); }}
                 >
                   <IconTrash size={20} />
                 </button>
@@ -58,15 +58,14 @@ export function EditPeriodBody({ period, periods, onDone }: { period: Period; pe
     if (start > today || (e && e > today)) return setErr(LOC.futureDate);
     if (e && e < start) return setErr(COPY.calendar.endBeforeStart);
     if (overlapsOther(periods, period.id, start, e, today)) return setErr(LOC.overlap);
-    await updatePeriod({ ...period, start, end: e });
+    const t = await updatePeriod({ ...period, start, end: e });
     navigator.vibrate?.(10);
     onDone();
-    showToast(COPY.toast.periodUpdated, 1);
+    showToast(COPY.toast.periodUpdated, { undo: t });
   }
 
   return (
     <div class="cal-daysheet">
-      <h2 class="cal-sheet__title">{COPY.calendar.editPeriod}</h2>
       <div class="cal-fields">
         <label class="cal-field">
           <span>{LOC.firstDay}</span>
@@ -86,7 +85,7 @@ export function EditPeriodBody({ period, periods, onDone }: { period: Period; pe
         <button
           type="button"
           class="btn btn--quiet cal-danger"
-          onClick={async () => { await removePeriod(period.id); onDone(); showToast(COPY.toast.periodDeleted, 1); }}
+          onClick={async () => { const t = await removePeriod(period.id); onDone(); showToast(COPY.toast.periodDeleted, { undo: t }); }}
         >
           {COPY.calendar.deletePeriod}
         </button>

@@ -1,21 +1,24 @@
 import { signal } from '@preact/signals';
-import { undo } from 'src/data/store';
+import { undo, type UndoToken } from 'src/data/store';
 import { COPY } from 'src/brand';
 
-export interface ToastItem { id: number; message: string; undoable: boolean; onUndo?: () => void | Promise<void>; duration: number }
+export interface ToastItem { id: number; message: string; undoable: boolean; onUndo?: () => void | Promise<void>; duration: number; action?: { label: string; run: () => void } }
 
 export const toastItem = signal<ToastItem | null>(null);
 let seq = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** Show a toast. `undo: true` wires the store's undo(); pass a function for custom undo. Auto-hides after 6 s. */
-export function showToast(message: string, opts: { undo?: boolean | (() => void | Promise<void>); duration?: number } = {}) {
-  const duration = opts.duration ?? (opts.undo ? 6000 : 3200);
+/** Show a toast. Pass the UndoToken the store action returned and Undo reverts exactly that action (a null token = nothing
+ *  changed, so no Undo button). A function gives a custom undo. Auto-hides after 6 s. */
+export function showToast(message: string, opts: { undo?: UndoToken | (() => void | Promise<void>); duration?: number; action?: { label: string; run: () => void } } = {}) {
+  const hasUndo = typeof opts.undo === 'function' || typeof opts.undo === 'number';
+  const duration = opts.duration ?? (hasUndo ? 6000 : 3200);
   const id = ++seq;
-  const onUndo = typeof opts.undo === 'function' ? opts.undo : opts.undo ? () => void undo() : undefined;
-  toastItem.value = { id, message, undoable: !!opts.undo, onUndo, duration };
+  const tok = opts.undo;
+  const onUndo = typeof tok === 'function' ? tok : typeof tok === 'number' ? () => void undo(tok) : undefined;
+  toastItem.value = { id, message, undoable: hasUndo, onUndo, duration, action: opts.action };
   clearTimeout(timer);
-  timer = setTimeout(() => dismissToast(id), duration);
+  if (Number.isFinite(duration)) timer = setTimeout(() => dismissToast(id), duration);
 }
 
 export function dismissToast(id?: number) {

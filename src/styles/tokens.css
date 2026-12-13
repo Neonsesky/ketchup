@@ -22,6 +22,7 @@
   --predicted: #C92A18;      /* used as OUTLINE / dashed ring only */
   --fertile: #D6E6C6;
   --on-fertile: #2D5A2B;
+  --fertile-mark: #3E7D3B;   /* calendar fertile/ovulation marks: diamond, not the round 'has log' dot */
   --success: #2F6B2E;
   --danger: #A3200F;
   --focus: #2B1612;
@@ -97,6 +98,7 @@
   --predicted: #FF8A74;
   --fertile: #2C3E26;
   --on-fertile: #BFE0AE;
+  --fertile-mark: #8FCB7C;
   --success: #8FCB7C;
   --danger: #FF8E7A;
   --focus: #FCEEDF;
@@ -127,6 +129,8 @@
     --predicted: #FF8A74;
     --fertile: #2C3E26;
     --on-fertile: #BFE0AE;
+    --fertile-mark: #8FCB7C;
+  --fertile-mark: #8FCB7C;
     --success: #8FCB7C;
     --danger: #FF8E7A;
     --focus: #FCEEDF;

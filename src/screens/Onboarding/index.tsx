@@ -6,21 +6,7 @@ import { IconChevronLeft } from 'src/ui/icons';
 import './onboarding.css';
 
 /* TODO(brand.ts): move into COPY.onboarding (see STATUS Requests). */
-const T = {
-  hi: 'Hi Shady',
-  promise: 'Tell Ketchup when it starts. It works out the rest.',
-  todayChip: COPY.common.today,
-  yesterdayChip: COPY.common.yesterday,
-  weekAgoChip: 'A week ago',
-  dateLabel: 'First day of your last period',
-  periodChipsLabel: COPY.onboarding.periodLengthQ,
-  chipDays: (n: number) => `${n} days`,
-  syncLater: 'Later — keep it on this phone',
-  syncConnect: 'Connect',
-  urlPh: 'https://script.google.com/macros/s/…/exec',
-  keyPh: 'xxxxx-xxxxx-xxxxx-xxxxx',
-  progress: (i: number, n: number) => COPY.onboarding.stepOf(i, n),
-};
+const T = { ...COPY.onboarding.ui, todayChip: COPY.common.today, yesterdayChip: COPY.common.yesterday, progress: COPY.onboarding.stepOf };
 const STEPS = 3;
 const isSyncUrl = (u: string) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || /^http:\/\/127\.0\.0\.1[:/]/.test(u);
 

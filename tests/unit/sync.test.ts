@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,6 +39,8 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 });
+// Every test starts from an empty Sheet: periods left by one test would otherwise be folded into the next test's data by the dedupe step.
+beforeEach(() => { mockState?.periods.clear(); mockState?.days.clear(); mockState?.settings.clear(); });
 afterAll(async () => {
   if (server) await new Promise((r) => server.close(r));
 });
@@ -90,6 +92,40 @@ describe.skipIf(!hasMock)('sync against the mock Apps Script server', () => {
     await phone.syncNow();
     await laptop.syncNow();
     expect(laptop.periods.value.some((p) => p.start === '2025-06-01')).toBe(false);
+  });
+
+  it('two devices that each start the same period offline end up with ONE period', async () => {
+    const phone = await connected();
+    const laptop = await connected();
+    await phone.logStart('2026-03-10');
+    await laptop.logStart('2026-03-11'); // different id, a day later, no sync in between
+    await phone.syncNow();
+    await laptop.syncNow(); // pulls phone's row -> folds the two
+    await phone.syncNow(); // pulls laptop's row, folds it too (same winner on both sides)
+    await laptop.syncNow();
+    await phone.syncNow(); // flush the fold ops
+    await laptop.syncNow();
+    for (const d of [phone, laptop]) {
+      expect(d.periods.value).toHaveLength(1);
+      expect(d.periods.value[0]).toMatchObject({ start: '2026-03-10', end: null });
+    }
+    expect(phone.periods.value[0].id).toBe(laptop.periods.value[0].id);
+    expect(phone.pending.value).toBe(0);
+    expect(laptop.pending.value).toBe(0);
+  });
+
+  it('dedupe also merges overlapping closed periods created on two devices', async () => {
+    const phone = await connected();
+    const laptop = await connected();
+    await phone.addPast('2025-11-02', '2025-11-06');
+    await laptop.addPast('2025-11-03', '2025-11-08');
+    await phone.syncNow();
+    await laptop.syncNow();
+    await phone.syncNow();
+    for (const d of [phone, laptop]) {
+      expect(d.periods.value.filter((p) => p.start.startsWith('2025-11'))).toHaveLength(1);
+      expect(d.periods.value.find((p) => p.start.startsWith('2025-11'))).toMatchObject({ start: '2025-11-02', end: '2025-11-08' });
+    }
   });
 
   it('queues while offline (fetch rejects) and flushes when back', async () => {

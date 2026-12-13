@@ -4,7 +4,7 @@
 }
 .set-title { font-size: var(--fs-2xl); margin-bottom: var(--sp-5); }
 .set-group { margin-bottom: var(--sp-6); }
-.set-group-title { font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-sm); color: var(--ink-2); margin: 0 var(--sp-2) var(--sp-2); letter-spacing: 0; }
+.set-group-title { font-size: var(--fs-lg); margin: 0 var(--sp-1) var(--sp-2); }
 .set-card { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); overflow: hidden; }
 .set-card > * + * { border-top: 1px solid var(--line); }
 
@@ -114,23 +114,13 @@
 .set-about-priv { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--sp-2); max-width: 44ch; }
 
 /* sheet */
-.set-sheet-wrap { position: fixed; inset: 0; z-index: var(--z-sheet-scrim); display: flex; align-items: flex-end; justify-content: center; }
-.set-scrim { position: absolute; inset: 0; background: var(--scrim); animation: set-fade var(--dur-sheet) var(--ease-out) both; }
-.set-sheet { position: relative; z-index: var(--z-sheet); width: 100%; max-width: var(--content-max); max-height: 88dvh; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow-sheet); padding-bottom: var(--safe-b); animation: set-up var(--dur-sheet) var(--ease-sheet) both; transition: transform var(--dur-sheet) var(--ease-sheet); outline: none; }
-.set-sheet-grab { touch-action: none; padding: var(--sp-3) 0 var(--sp-1); display: grid; place-items: center; cursor: grab; }
-.set-sheet-handle { width: 40px; height: 5px; border-radius: var(--r-pill); background: var(--line); }
-.set-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-5) var(--sp-3); }
-.set-sheet-head h2 { font-size: var(--fs-xl); }
 .set-icon-btn { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); margin-right: calc(var(--sp-2) * -1); }
-.set-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sp-5) var(--sp-6); }
 .set-sheet-lead { margin-bottom: var(--sp-3); }
 .set-how { padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); margin: var(--sp-4) 0; }
 .set-how li { display: flex; gap: var(--sp-3); align-items: flex-start; }
 .set-how-n { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: var(--fs-md); }
 .set-how p { font-size: var(--fs-sm); color: var(--ink-2); margin-top: 2px; }
-@keyframes set-up { from { transform: translateY(100%); } }
 @keyframes set-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .set-sheet { animation: set-fade var(--dur-2) linear both; }
   .set-switch-knob, .set-seg-thumb { transition: none; }
 }

@@ -98,3 +98,50 @@ export function isPeriodDay(periods: Period[], date: ISODate, todayISO?: ISODate
     return date <= (todayISO ?? p.start);
   });
 }
+
+/** "Not a period day": trim, shorten or split the live period holding `date`. One pure step, so one store action / one undo.
+ *  An open period runs up to todayISO. A split leaves the tail as a new period (open if the original was open). */
+export function removePeriodDay(periods: Period[], date: ISODate, todayISO: ISODate, o: MergeOpts = {}): Period[] {
+  const now = o.now ?? nowISO();
+  const p = periods.find((x) => isLive(x) && x.start <= date && date <= (x.end ?? (todayISO > x.start ? todayISO : x.start)));
+  if (!p) return periods;
+  const next = addDays(date, 1);
+  const prev = addDays(date, -1);
+  const patch = (row: Period): Period[] => periods.map((x) => (x.id === p.id ? row : x));
+  const gone = () => patch({ ...p, deleted: true, updated_at: now });
+  if (date === p.start) {
+    if (p.end === null) return next <= todayISO ? patch({ ...p, start: next, updated_at: now }) : gone();
+    return p.end === date ? gone() : patch({ ...p, start: next, updated_at: now });
+  }
+  if (p.end !== null && date === p.end) return patch({ ...p, end: prev, updated_at: now });
+  const head = { ...p, end: prev, updated_at: now };
+  const tail = p.end !== null ? make(next, p.end, o.source ?? 'manual', now, o.id) : next <= todayISO ? make(next, null, o.source ?? 'manual', now, o.id) : null;
+  return [...patch(head), ...(tail ? [tail] : [])];
+}
+
+/** After a pull, two devices that each started "the same" period offline leave two rows a day or two apart.
+ *  Merge live periods whose starts are within 2 days of each other and that overlap or adjoin: the earliest start
+ *  (ties: smaller id) survives with the union; the other is soft-deleted with a fresh updated_at so it propagates.
+ *  Returns the same array reference when nothing needed merging. */
+export function dedupePeriods(periods: Period[], now: string = nowISO()): Period[] {
+  let cur = periods;
+  for (;;) {
+    const live = cur.filter(isLive).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+    let pair: [Period, Period] | null = null;
+    for (let i = 0; i < live.length && !pair; i++) {
+      for (let j = i + 1; j < live.length; j++) {
+        const a = live[i], b = live[j];
+        if (b.start > addDays(a.start, 2)) break;
+        if (a.end === null || b.start <= addDays(a.end, 1)) { pair = [a, b]; break; }
+      }
+    }
+    if (!pair) return cur;
+    const [keep, drop] = pair;
+    const end = keep.end === null || drop.end === null ? null : keep.end > drop.end ? keep.end : drop.end;
+    cur = cur.map((p) => {
+      if (p.id === keep.id) return p.end === end ? p : { ...p, end, updated_at: now };
+      if (p.id === drop.id) return { ...p, deleted: true, updated_at: now };
+      return p;
+    });
+  }
+}

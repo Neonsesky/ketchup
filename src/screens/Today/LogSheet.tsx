@@ -7,7 +7,7 @@ import { logEnd, logStart, todayISO } from 'src/data/store';
 import { Sheet } from 'src/app/Sheet';
 import { haptic, showToast } from 'src/app/toast';
 import { IconCalendar, IconCheck, IconChevronRight } from 'src/ui/icons';
-import { T } from './strings';
+const T = COPY.today.ui;
 
 export type LogMode = 'start' | 'end';
 
@@ -27,11 +27,11 @@ export function LogSheet({ mode, open, onClose, min }: Props) {
     setBusy(true);
     haptic();
     if (mode === 'start') {
-      await logStart(d);
-      showToast(d === today ? T.startedToast : COPY.toast.startedOn(fmtShort(d)), { undo: true });
+      const t = await logStart(d);
+      showToast(d === today ? T.startedToast : COPY.toast.startedOn(fmtShort(d)), { undo: t });
     } else {
-      await logEnd(d);
-      showToast(d === today ? COPY.toast.ended : COPY.toast.endedOn(fmtShort(d)), { undo: true });
+      const t = await logEnd(d);
+      showToast(d === today ? COPY.toast.ended : COPY.toast.endedOn(fmtShort(d)), { undo: t });
     }
     onClose();
   };

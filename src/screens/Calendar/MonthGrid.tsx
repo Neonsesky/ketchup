@@ -2,8 +2,8 @@ import { COPY } from 'src/brand';
 import { addDays, monthMatrix, monthName, parts, weekday } from 'src/core/dates';
 import type { ISODate } from 'src/core/types';
 import { inRange, periodDayNumber, WEEKDAY_SHORT, WEEK_HEAD, WEEK_HEAD_LONG, type Projection, type Range } from './helpers';
-import { LOC } from './strings';
 import type { Period } from 'src/core/types';
+const LOC = COPY.calendar.ui;
 
 export interface GridCtx {
   periods: Period[];

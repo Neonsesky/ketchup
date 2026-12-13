@@ -54,29 +54,6 @@ export function periodOn(periods: Period[], date: ISODate, todayISO: ISODate): P
   return periods.find((x) => !x.deleted && x.start <= date && date <= (x.end ?? (todayISO > x.start ? todayISO : x.start)));
 }
 
-export type Step =
-  | { kind: 'update'; period: Period }
-  | { kind: 'remove'; id: string }
-  | { kind: 'addPast'; start: ISODate; end: ISODate }
-  | { kind: 'start'; date: ISODate };
-
-/** "Not a period day": trim, shorten or split the period that holds `date`. Each step is one store action. */
-export function planRemoveDay(periods: Period[], date: ISODate, todayISO: ISODate): Step[] {
-  const p = periodOn(periods, date, todayISO);
-  if (!p) return [];
-  const next = addDays(date, 1);
-  const prev = addDays(date, -1);
-  if (date === p.start) {
-    if (p.end === null) return next <= todayISO ? [{ kind: 'update', period: { ...p, start: next } }] : [{ kind: 'remove', id: p.id }];
-    return p.end === date ? [{ kind: 'remove', id: p.id }] : [{ kind: 'update', period: { ...p, start: next } }];
-  }
-  if (p.end !== null && date === p.end) return [{ kind: 'update', period: { ...p, end: prev } }];
-  const steps: Step[] = [{ kind: 'update', period: { ...p, end: prev } }];
-  if (p.end !== null) steps.push({ kind: 'addPast', start: next, end: p.end });
-  else if (next <= todayISO) steps.push({ kind: 'start', date: next });
-  return steps;
-}
-
 /** True if [start,end] touches another live period (used when editing). */
 export function overlapsOther(periods: Period[], id: string, start: ISODate, end: ISODate | null, todayISO: ISODate): boolean {
   const e = end ?? (todayISO > start ? todayISO : start);

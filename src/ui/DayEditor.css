@@ -1,0 +1,30 @@
+/* Shared day editor (Today card + Calendar day sheet). Tokens only. */
+.dayed { display: flex; flex-direction: column; gap: var(--sp-5); }
+.dayed__label { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); margin-bottom: var(--sp-2); display: block; }
+.dayed__grid { display: grid; gap: var(--sp-2); }
+.dayed__grid--4 { grid-template-columns: repeat(4, 1fr); }
+.dayed__grid--5 { grid-template-columns: repeat(5, 1fr); gap: var(--sp-1); }
+.dayed__wrap { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dayed__addnote { align-self: flex-start; margin-left: calc(var(--sp-2) * -1); }
+.dayed__note {
+  width: 100%; resize: vertical; min-height: 92px; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
+  background: var(--bg); border: 1.5px solid var(--line); color: var(--ink); line-height: var(--lh-body);
+}
+.dayed__note::placeholder { color: var(--muted); }
+
+.chip {
+  display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2);
+  background: var(--bg); border: 1.5px solid var(--line); font-size: var(--fs-sm); font-weight: 600; line-height: 1;
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.chip svg { transition: transform var(--dur-3) var(--ease-spring); }
+.chip[aria-pressed="true"] { background: var(--period-soft); border-color: var(--primary); color: var(--ink); font-weight: 700; }
+.chip[aria-pressed="true"] svg { color: var(--primary-ink); transform: scale(1.12); }
+.chip--tile { flex-direction: column; gap: 6px; min-height: 68px; padding: var(--sp-2) 2px; border-radius: var(--r-md); }
+.chip--tile span { font-size: var(--fs-xs); }
+.chip--pill { gap: 6px; min-height: var(--tap); padding: 0 var(--sp-4) 0 var(--sp-3); border-radius: var(--r-pill); }
+@media (hover: hover) and (pointer: fine) { .chip:not([aria-pressed="true"]):hover { border-color: var(--muted); } }
+
+
+.chip:active { transform: scale(.97); }
+@media (max-width: 359px) { .dayed__grid--5 .chip--tile span { font-size: 11px; } }
