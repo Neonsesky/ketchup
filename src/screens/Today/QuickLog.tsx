@@ -25,8 +25,8 @@ export function QuickLog() {
     <section class="card quick" aria-labelledby="quick-h">
       <header class="quick__head">
         <h2 id="quick-h">{T.quickTitle}</h2>
-        <span class={`quick__saved${saved ? ' quick__saved--on' : ''}`} role="status" aria-live="polite">
-          <IconCheck size={14} />{saved ? T.saved : ''}
+        <span class="quick__live" role="status" aria-live="polite">
+          {saved && <span class="quick__saved"><IconCheck size={14} />{T.saved}</span>}
         </span>
       </header>
       <DayEditor value={cur()} onChange={commit} noteDelay={700} />

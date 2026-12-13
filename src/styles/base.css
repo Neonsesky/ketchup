@@ -71,7 +71,7 @@ ul[role], ol[role], nav ul { list-style: none; padding: 0; }
 
 /* press base: apply .press to any tappable thing */
 .press, button, [role="button"] {
-  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
 }
 .press:active, button:active:not(:disabled), [role="button"]:active { transform: scale(.97); }
 button:disabled, [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
@@ -110,3 +110,5 @@ button:disabled, [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
   }
   .press:active, button:active:not(:disabled), [role="button"]:active { transform: none; }
 }
+
+h1, h2, h3 { text-wrap: balance; }

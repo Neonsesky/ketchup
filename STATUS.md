@@ -2,6 +2,8 @@
 
 ## Requests
 
+- [Orchestrator → W3c] Desktop ≥900px: the side rail background stops at ~800px tall (screenshot shots/final/today-demo-dark-1280.png); it must fill full viewport height (sticky, 100dvh). Fix it.
+
 
 ## W1b Backend (apps-script/**, SETUP.md)
 Built: Code.gs (doPost/doGet, setup, auth, ping, pull, push LWW + lock, calendar.sync, installDailyTrigger/dailyCalendarRefresh), appsscript.json, PROTOCOL.md, mock-server.mjs (`MOCK_PORT`, `APP_KEY` env; `debug.state`), tests (mock over HTTP + real Code.gs in vm with fake Sheets/Calendar/Properties), SETUP.md.
@@ -65,3 +67,13 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Routing: hash routes; vite preview --base /ketchup/ serves index, sw.js, manifest, #/calendar OK. No 404.html needed.
 - Worktrees removed; scripts kept in shots/ (final.mjs, flows-final.mjs, shoot-calendar.mjs). shots/**/*.png gitignored.
 - Gaps: no real-device check; SW update toast not exercised in a browser.
+
+## W3c Quality gate
+- Hallmark sloplint (app scope, --render via system Chrome headless + puppeteer-core in scratch): 16 FAIL / 12 REFLEX / 7 WARN -> 0 FAIL / 0 REFLEX / 3 WARN left. Fixes: stamp on every CSS file (gate 20), no width animation/transition (10a), disabled inputs get fill+ink+cursor (39a), focus ring no longer transitions box-shadow (15), colour literals moved to tokens (48), quick-saved no longer hidden-at-rest (62), dash removed from Insights copy (19), spacing off-scale gaps snapped to the 4px scale (24b), side-stripe on .late replaced with hairline border, coin dropped on .cal-add__icon, text-wrap: balance on h1-h3.
+- Left as WARN: F5 .hero-btn__icon (white coin on the one big red button is the signature); F4 Calendar index.tsx:165 (false positive: prev/next month icon buttons, nothing filled).
+- Lighthouse mobile (headless): Performance 100, Accessibility 100, Best Practices 100, SEO 100 on / and /?demo=1. LCP 1.2 s, TBT 0, CLS 0. shots/lh.json, shots/lh-demo.json. PWA: manifest standalone, scope /ketchup/, 192/512 + maskable-512 icons, SW precache 21 entries.
+- Lighthouse a11y initially flagged label-content-name-mismatch on the hero button (aria-label differed from visible text): aria-label removed.
+- break-ui (shots/qa/qa.mjs, 320px, screenshots in shots/qa/, 43/43 checks): 0 periods, 1 period, open 40 days, 15/60-day mix, 100 periods (renders ~1.16 s incl. 700 ms settle), 2000-char note without spaces, double-tap start/end, future start (picker blocked, calendar future day cannot start), sync garbage URL (clear error), wrong key ("Check passphrase" chip), offline log -> outbox -> online flush to mock server. No horizontal overflow anywhere, no page errors.
+- Bugs fixed: (1) forgotten-end period (open 40 d): dial painted the whole ring as period; Today now passes start + avgPeriod - 1 as the assumed end (test added in dial.test.ts). (2) screen-in animation used fill-mode both, which left opacity 0 in the first paint and made Lighthouse report NO_FCP intermittently; now backwards (same for onboarding).
+- Left: after "It's over" on the same day the hero button still reads "It's over" (period counts as ongoing while end >= today); tapping again is idempotent. Calendar shows a stale open period as logged through today.
+- Tests: tsc clean, vitest 138 pass, playwright 1 pass (tests/e2e/smoke.spec.ts, headless), build green, JS 44 KB gz.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classify, type CycleDialProps } from 'src/ui/CycleDial';
+import { addDays } from 'src/core/dates';
 
 const base: CycleDialProps = {
   today: '2026-12-13', cycleDay: 12, cycleLength: 29, periodStart: '2026-12-02', periodEnd: '2026-12-06', periodLength: 5,
@@ -25,5 +26,19 @@ describe('CycleDial classify', () => {
     expect(classify({ ...base, cycleDay: 33 }).n).toBe(33);
     expect(classify({ ...base, showFertile: false }).fertile.size).toBe(0);
     expect(classify({ ...base, cycleDay: null }).kinds.every((k) => k === 'ghost')).toBe(true);
+  });
+});
+
+describe('stale open period (forgotten end)', () => {
+  it('Today feeds the dial an assumed end so the ring is not all period', () => {
+    // mirrors Today/index.tsx: open=null, last.end=null -> end = start + periodLen - 1
+    const today = '2026-12-13', start = '2026-11-03', periodLen = 5;
+    const end = addDays(start, periodLen - 1);
+    const r = classify({
+      today, cycleDay: 41, cycleLength: 28, periodStart: start, periodEnd: end, periodLength: periodLen,
+      windowStart: null, windowEnd: null, fertileStart: null, fertileEnd: null, showFertile: false,
+      animate: false, label: '',
+    } as never);
+    expect(r.kinds.filter((k) => k === 'period').length).toBe(5);
   });
 });

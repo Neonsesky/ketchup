@@ -1,3 +1,5 @@
+/* Hallmark · custom direction "Diner Counter" · genre: playful · posture: committed · Bagel Fat One + Figtree · tomato on cream · signature: the Day-N dial numeral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the palette stays close to one red so the mustard accent carries all the variety; kept on purpose */
 /* Calendar screen. Tokens only. */
 .cal { max-width: var(--content-max); margin: 0 auto; padding: var(--sp-4) var(--gutter) calc(var(--nav-h) + var(--safe-b) + var(--sp-6)); display: flex; flex-direction: column; gap: var(--sp-4); }
 /* 7 x 44px = 308px: at 320 wide the grid runs edge to edge so every day is a full-size tap target */
@@ -66,7 +68,7 @@
 .cal-dot--log { background: var(--ink-2); }
 
 .cal-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-4); padding: var(--sp-3) var(--sp-2) 0; font-size: var(--fs-xs); color: var(--ink-2); font-weight: 600; }
-.cal-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend li { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .cal-sw { width: 14px; height: 14px; border-radius: 5px; display: inline-block; flex: none; }
 .cal-sw--period { background: var(--period); }
 .cal-sw--pred { border: 1.5px dashed var(--predicted); }
@@ -74,7 +76,7 @@
 .cal-sw--log { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-2); margin: 0 4px; }
 
 .cal-add { display: flex; align-items: center; gap: var(--sp-3); text-align: left; padding: var(--sp-3) var(--sp-4); min-height: 64px; background: var(--surface); border: 1.5px dashed var(--line); border-radius: var(--r-lg); width: 100%; }
-.cal-add__icon { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; flex: none; }
+.cal-add__icon { width: 36px; height: 36px; color: var(--primary); display: grid; place-items: center; flex: none; }
 .cal-add__text { display: flex; flex-direction: column; min-width: 0; line-height: var(--lh-snug); }
 .cal-add__text strong { font-weight: 700; }
 .cal-add__text span { font-size: var(--fs-sm); color: var(--ink-2); }
@@ -109,7 +111,7 @@
 .cal-fields { display: grid; gap: var(--sp-3); }
 .cal-field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink-2); }
 .cal-field input { min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 500; }
-.cal-field input:disabled { opacity: .5; }
+.cal-field input:disabled { opacity: .5; background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 .cal-check { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--tap); font-weight: 600; }
 .cal-check input { width: 22px; height: 22px; accent-color: var(--primary); }
 .cal-error { color: var(--danger); font-weight: 600; font-size: var(--fs-sm); }

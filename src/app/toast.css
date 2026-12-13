@@ -19,7 +19,7 @@
 }
 .toast__x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; opacity: .7; }
 @media (hover: hover) and (pointer: fine) {
-  .toast__undo:hover, .toast__x:hover { background: rgb(255 255 255 / .1); opacity: 1; }
+  .toast__undo:hover, .toast__x:hover { background: var(--toast-hover); opacity: 1; }
 }
 @media (min-width: 900px) {
   .toast-host { bottom: var(--sp-6); padding-left: 240px; }

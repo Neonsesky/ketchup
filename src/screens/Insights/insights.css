@@ -1,3 +1,5 @@
+/* Hallmark · custom direction "Diner Counter" · genre: playful · posture: committed · Bagel Fat One + Figtree · tomato on cream · signature: the Day-N dial numeral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the palette stays close to one red so the mustard accent carries all the variety; kept on purpose */
 .ins {
   max-width: var(--content-max); margin: 0 auto;
   padding: calc(var(--sp-6) + var(--safe-t)) var(--gutter) var(--sp-12);
@@ -40,17 +42,17 @@
 .ins-legend .ins-avg { stroke-dasharray: 4 3; }
 @media (prefers-reduced-motion: no-preference) {
   .ins-bar-fill { transform-box: fill-box; transform-origin: bottom; animation: ins-grow 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
-  .ins-rank-fill { animation: ins-wide 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .ins-rank-fill { transform-origin: left; animation: ins-wide 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
   .ins-ghost-bar { transform-box: fill-box; transform-origin: bottom; animation: ins-grow 600ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
 }
 @keyframes ins-grow { from { transform: scaleY(.02); } }
-@keyframes ins-wide { from { width: 0; } }
+@keyframes ins-wide { from { transform: scaleX(.02); } }
 
 /* period dots */
 .ins-dots { padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .ins-dots li { display: grid; grid-template-columns: 3.9rem 1fr 1.5rem; align-items: center; gap: var(--sp-3); }
 .ins-dots-date { font-size: var(--fs-sm); color: var(--ink-2); }
-.ins-dots-row { display: flex; gap: 5px; min-width: 0; }
+.ins-dots-row { display: flex; gap: var(--sp-1); min-width: 0; }
 .ins-dots-row i { flex: 1 1 0; max-width: 22px; aspect-ratio: 1; border-radius: 50%; background: var(--surface-2); min-width: 0; }
 .ins-dots-row i.on { background: var(--primary); }
 .ins-dots-row i.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -58,7 +60,7 @@
 
 /* ranked symptoms */
 .ins-rank { padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
-.ins-rank li { display: grid; grid-template-columns: 28px 1fr auto; grid-template-areas: "i n c" ". t t"; align-items: center; column-gap: var(--sp-3); row-gap: 6px; }
+.ins-rank li { display: grid; grid-template-columns: 28px 1fr auto; grid-template-areas: "i n c" ". t t"; align-items: center; column-gap: var(--sp-3); row-gap: var(--sp-1); }
 .ins-rank-icon { grid-area: i; color: var(--primary-ink); display: grid; place-items: center; }
 .ins-rank-name { grid-area: n; font-weight: 700; }
 .ins-rank-n { grid-area: c; font-size: var(--fs-sm); color: var(--ink-2); }
@@ -68,7 +70,7 @@
 .ins-rank-fill.is-top { background: var(--primary); }
 
 /* mood mix */
-.ins-mood-bar { display: flex; gap: 3px; height: 28px; }
+.ins-mood-bar { display: flex; gap: var(--sp-1); height: 28px; }
 .ins-mood-seg { border-radius: var(--r-xs); min-width: 6px; }
 .ins-mood-seg:first-child { border-radius: var(--r-pill) var(--r-xs) var(--r-xs) var(--r-pill); }
 .ins-mood-seg:last-child { border-radius: var(--r-xs) var(--r-pill) var(--r-pill) var(--r-xs); }
@@ -93,7 +95,7 @@
 .ins-hist-date { display: flex; flex-direction: column; line-height: 1.2; }
 .ins-hist-day { font-weight: 700; }
 .ins-hist-year { font-size: var(--fs-xs); color: var(--muted); }
-.ins-hist-mid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ins-hist-mid { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .ins-hist-track { display: block; height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
 .ins-hist-track > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--period-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
 .ins-hist-sub, .ins-hist-live { font-size: var(--fs-sm); color: var(--ink-2); }

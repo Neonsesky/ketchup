@@ -1,0 +1,10 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ headless: true });
+const p = await (await b.newContext({ viewport:{width:360,height:640} })).newPage();
+p.on('console', m=>console.log('console',m.text())); p.on('pageerror', e=>console.log('err',e.message));
+await p.goto('http://127.0.0.1:4173/ketchup/');
+await p.waitForTimeout(1500);
+console.log((await p.evaluate(()=>document.body.innerText)).slice(0,200));
+console.log(await p.evaluate(()=>JSON.stringify(performance.getEntriesByType('paint'))));
+await p.screenshot({path:'shots/qa/empty.png'});
+await b.close();

@@ -1,3 +1,5 @@
+/* Hallmark · custom direction "Diner Counter" · genre: playful · posture: committed · Bagel Fat One + Figtree · tomato on cream · signature: the Day-N dial numeral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the palette stays close to one red so the mustard accent carries all the variety; kept on purpose */
 .today { display: flex; flex-direction: column; gap: var(--sp-5); }
 
 /* header */
@@ -8,7 +10,7 @@
 
 .sync { min-height: var(--tap); display: inline-flex; align-items: center; margin-right: calc(var(--sp-2) * -1); padding-inline: var(--sp-2); }
 .sync__pill {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--sp-3); border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-3); border-radius: var(--r-pill);
   background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); font-weight: 700; line-height: 1; white-space: nowrap;
 }
 .sync__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
@@ -36,7 +38,7 @@
 
 /* generic card */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5); box-shadow: var(--shadow-1); }
-.late { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); border-left: 4px solid var(--accent); }
+.late { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); border: 1.5px solid var(--accent); }
 .late h2 { font-size: var(--fs-lg); }
 .late p { color: var(--ink-2); font-size: var(--fs-sm); margin-bottom: var(--sp-2); }
 
@@ -49,7 +51,7 @@
 }
 .hero-btn:active:not(:disabled) { transform: translateY(3px) scale(.97); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 62%, var(--ink)); }
 .hero-btn__icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--on-primary); color: var(--primary); flex: none; }
-.hero-btn__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hero-btn__text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .hero-btn__main { font-size: var(--fs-xl); font-family: var(--font-display); line-height: 1.05; }
 .hero-btn__sub { font-size: var(--fs-sm); font-weight: 600; opacity: .88; line-height: 1.1; }
 @media (hover: hover) and (pointer: fine) { .hero-btn:hover { background: color-mix(in srgb, var(--primary) 92%, var(--ink)); } }
@@ -58,8 +60,11 @@
 .quick { display: flex; flex-direction: column; gap: var(--sp-5); }
 .quick__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .quick__head h2 { font-size: var(--fs-lg); }
-.quick__saved { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--success); opacity: 0; transform: translateY(2px); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); min-height: 20px; }
-.quick__saved--on { opacity: 1; transform: none; }
+.quick__saved { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--success); min-height: 20px; }
+.quick__saved { animation: quick-saved var(--dur-3) var(--ease-out) both; }
+@keyframes quick-saved { from { opacity: 0; transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) { .quick__saved { animation: none; } }
+.quick__live { min-height: 20px; display: inline-flex; }
 
 /* log sheet content */
 .logsheet__sub { color: var(--ink-2); font-size: var(--fs-sm); margin-top: calc(var(--sp-2) * -1); }

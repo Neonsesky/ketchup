@@ -1,3 +1,5 @@
+/* Hallmark · custom direction "Diner Counter" · genre: playful · posture: committed · Bagel Fat One + Figtree · tomato on cream · signature: the Day-N dial numeral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the palette stays close to one red so the mustard accent carries all the variety; kept on purpose */
 .onb {
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
   max-width: var(--content-max); margin: 0 auto;
@@ -7,11 +9,11 @@
 .onb-back, .onb-back-spacer { width: var(--tap); height: var(--tap); display: grid; place-items: center; margin-left: calc(var(--sp-2) * -1); color: var(--ink-2); border-radius: 50%; }
 .onb-skip { justify-self: end; min-height: var(--tap); padding: 0 var(--sp-2); font-weight: 700; font-size: var(--fs-sm); color: var(--ink-2); margin-right: calc(var(--sp-2) * -1); }
 .onb-dots { display: flex; gap: 8px; padding: 0; align-items: center; }
-.onb-dots li { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--line); transition: width var(--dur-3) var(--ease-out), background-color var(--dur-3); }
+.onb-dots li { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--line); transition: background-color var(--dur-3); }
 .onb-dots li.is-done { background: var(--primary); opacity: .45; }
 .onb-dots li.is-now { width: 26px; background: var(--primary); }
 
-.onb-stage { flex: 1; display: flex; flex-direction: column; animation: onb-in var(--dur-sheet) var(--ease-sheet) both; }
+.onb-stage { flex: 1; display: flex; flex-direction: column; animation: onb-in var(--dur-sheet) var(--ease-sheet) backwards; }
 .onb-stage.back { animation-name: onb-in-back; }
 @keyframes onb-in { from { opacity: 0; transform: translateX(28px); } }
 @keyframes onb-in-back { from { opacity: 0; transform: translateX(-28px); } }
@@ -30,14 +32,14 @@
 .onb-welcome h1 { font-size: var(--fs-3xl); line-height: 1; margin-bottom: var(--sp-4); color: var(--primary-ink); }
 .onb-lead { font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; max-width: 22ch; margin-bottom: var(--sp-3); }
 
-.onb-field { display: flex; flex-direction: column; gap: 6px; margin-top: var(--sp-5); }
+.onb-field { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-5); }
 .onb-field label { font-weight: 700; font-size: var(--fs-sm); }
 .onb-field input {
   width: 100%; min-height: 52px; padding: 0 var(--sp-4); background: var(--surface);
   border: 1.5px solid var(--line); border-radius: var(--r-md); font-size: max(16px, 1rem); color: var(--ink);
   text-overflow: ellipsis; -webkit-appearance: none; appearance: none;
 }
-.onb-field input:disabled { opacity: .45; }
+.onb-field input:disabled { opacity: .45; background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 .onb-field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; box-shadow: none; }
 .onb-field input[aria-invalid="true"] { border-color: var(--danger); }
 

@@ -160,7 +160,7 @@ function History({ rows, today }: { rows: CycleStat[]; today: string }) {
               {r.periodLength !== null && <span class="ins-hist-sub">{COPY.insights.periodOf(r.periodLength)}</span>}
             </div>
             <div class="ins-hist-len">
-              {r.length !== null ? (<><span class="display tabular">{r.length}</span><span class="ins-hist-unit">{T.daysUnit}</span></>) : <span class="ins-hist-unit">—</span>}
+              {r.length !== null ? (<><span class="display tabular">{r.length}</span><span class="ins-hist-unit">{T.daysUnit}</span></>) : <span class="ins-hist-unit">ongoing</span>}
             </div>
           </li>
         ))}

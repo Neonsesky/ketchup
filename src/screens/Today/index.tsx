@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { BRAND, COPY } from 'src/brand';
-import { diffDays, fmtLong, fmtShort, parts } from 'src/core/dates';
+import { addDays, diffDays, fmtLong, fmtShort, parts } from 'src/core/dates';
 import type { ISODate } from 'src/core/types';
 import { periods, pending, prediction, settings, syncNow, syncState, todayISO } from 'src/data/store';
 import { go } from 'src/app/router';
@@ -88,7 +88,7 @@ export default function Today() {
           cycleDay={empty ? null : p.cycleDay}
           cycleLength={cycleLen}
           periodStart={open?.start ?? last?.start ?? null}
-          periodEnd={open ? null : last?.end ?? null}
+          periodEnd={open ? null : last ? (last.end ?? addDays(last.start, periodLen - 1)) : null}
           periodLength={periodLen}
           windowStart={p.windowStart}
           windowEnd={p.windowEnd}
@@ -130,7 +130,7 @@ export default function Today() {
         </section>
       )}
 
-      <button class="hero-btn" onClick={() => show(open ? 'end' : 'start')} aria-label={open ? COPY.a11y.endButton : COPY.a11y.mainButton}>
+      <button class="hero-btn" onClick={() => show(open ? 'end' : 'start')}>
         <span class="hero-btn__icon">{open ? <IconCheck size={28} /> : <IconDrop size={28} />}</span>
         <span class="hero-btn__text">
           <span class="hero-btn__main">{open ? COPY.today.endButton : COPY.today.startButton}</span>
