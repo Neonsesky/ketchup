@@ -14,6 +14,7 @@ import { PinSetup } from 'src/security/PinSetup';
 import { PinPrompt } from 'src/security/PinPrompt';
 import { biometricAvailable, enrollBiometric } from 'src/security/biometric';
 import type { LockAfter } from 'src/security/vault';
+import { SecretsRow, VersionTap } from 'src/eggs/SettingsEggs';
 import { InstallBody, useInstall } from './install';
 import './settings.css';
 
@@ -383,10 +384,11 @@ export default function Settings() {
         <div class="set-about">
           <p class="set-about-name display">{BRAND.name}</p>
           <p class="set-about-line">{T.madeFor}</p>
-          <p class="set-about-meta">{COPY.settings.version(pkg.version)}</p>
+          <VersionTap text={COPY.settings.version(pkg.version)} />
           <p class="set-about-priv">{COPY.settings.privacyLine}</p>
         </div>
         <ActionRow icon={<IconInfo size={22} />} title={COPY.settings.replayIntro} onClick={() => void updateSettings({ onboarded: false })} />
+        <SecretsRow />
       </Group>
 
       <Sheet open={sheet === 'pin-new' || sheet === 'pin-change'} title={COPY.lock.setupTitle} onClose={closeSheet}>

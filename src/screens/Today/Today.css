@@ -7,6 +7,7 @@
 .today__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--tap); }
 .today__date { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .today__hi { font-size: var(--fs-2xl); }
+.today__lead { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
 
 .sync { min-height: var(--tap); display: inline-flex; align-items: center; margin-right: calc(var(--sp-2) * -1); padding-inline: var(--sp-2); }
 .sync__pill {

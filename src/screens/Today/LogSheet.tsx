@@ -6,8 +6,10 @@ import type { ISODate } from 'src/core/types';
 import { logEnd, logStart, todayISO } from 'src/data/store';
 import { Sheet } from 'src/app/Sheet';
 import { haptic, showToast } from 'src/app/toast';
+import { pickLine } from 'src/eggs/logic';
 import { IconCalendar, IconCheck, IconChevronRight } from 'src/ui/icons';
 const T = COPY.today.ui;
+let lastDayOne = -1;
 
 export type LogMode = 'start' | 'end';
 
@@ -28,7 +30,9 @@ export function LogSheet({ mode, open, onClose, min }: Props) {
     haptic();
     if (mode === 'start') {
       const t = await logStart(d);
-      showToast(d === today ? T.startedToast : COPY.toast.startedOn(fmtShort(d)), { undo: t });
+      const sweet = pickLine(COPY.eggs.dayOne, lastDayOne);
+      lastDayOne = sweet.index;
+      showToast(sweet.line, { undo: t });
     } else {
       const t = await logEnd(d);
       showToast(d === today ? COPY.toast.ended : COPY.toast.endedOn(fmtShort(d)), { undo: t });

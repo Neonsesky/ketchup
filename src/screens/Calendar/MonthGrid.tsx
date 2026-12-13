@@ -90,9 +90,9 @@ export function MonthPane({ y, m, ctx, active }: Props) {
                 >
                   {k && <span class={`cal-band cal-band--${k}${capL ? ' cap-l' : ''}${capR ? ' cap-r' : ''}`} aria-hidden="true" />}
                   <span class="cal-num">{parts(d).d}</span>
+                  {lowRiskShown(ctx, d) && <Aubergine class="cal-low" />}
                   <span class="cal-marks" aria-hidden="true">
                     {(fertile || ovu) && <i class={`cal-dot cal-dot--fertile${ovu ? ' is-ovu' : ''}`} />}
-                    {lowRiskShown(ctx, d) && <Aubergine class="cal-low" />}
                     {ctx.logDates.has(d) && <i class="cal-dot cal-dot--log" />}
                   </span>
                 </button>

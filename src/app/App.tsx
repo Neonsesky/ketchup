@@ -11,6 +11,7 @@ import Calendar from 'src/screens/Calendar';
 import Insights from 'src/screens/Insights';
 import SettingsScreen from 'src/screens/Settings';
 import Onboarding from 'src/screens/Onboarding';
+import { EggLayer } from 'src/eggs/EggLayer';
 import './app.css';
 
 const SCREENS = { today: Today, calendar: Calendar, insights: Insights, settings: SettingsScreen } as const;
@@ -42,6 +43,7 @@ export function App() {
         <Screen />
       </main>
       <ToastHost />
+      <EggLayer />
     </div>
   );
 }

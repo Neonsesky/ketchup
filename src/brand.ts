@@ -422,6 +422,62 @@ export const COPY = {
     stepOf: (i: number, n: number) => `Step ${i} of ${n}`,
   },
 
+  /** Little secrets Nirsh hid for Shady. Edit freely: every line here is his voice. */
+  eggs: {
+    /** Nirsh: write your own letter here. Each string is one paragraph (the last is the sign-off). */
+    letter: {
+      title: 'A little note',
+      envelopeLabel: 'A letter from Nirsh, opening',
+      from: 'Nirsh',
+      paragraphs: [
+        'My baby,',
+        'I made this little app so you never have to keep track of everything alone. Ketchup counts the days, and your only job is to look after yourself.',
+        'When it hurts, text me. Any time, for any reason, even just to complain. I will always come to console you, with hugs and kisses and whatever else you need, my darling.',
+        'You make every day better just by being you.',
+        'I love you so much.',
+      ],
+      signoff: '— Nirsh',
+    },
+    blushToast: 'Nirsh loves you so much, my sweetheart 💋',
+    rainToast: 'Hugs and kisses, my baby',
+    wishToast: '11:11 — make a wish, my darling. Mine is you.',
+    /** Shown right after logging the start of a period. One is picked at random. */
+    dayOne: [
+      'Logged. Now go curl up, my baby. Text me, I love you so much 🤍',
+      'Logged. Be gentle with yourself today, my darling. I am a text away, I love you so much 🤍',
+      'Logged. Hugs and kisses, my sweetheart. Tell me if it hurts, I love you so much 🤍',
+      'Logged. Rest, my love. I will always come to console you, I love you so much 🤍',
+    ],
+    anniversary: {
+      months: (n: number) => `Happy ${n}-month anniversary, my love 💞`,
+      years: (n: number) => (n === 1 ? 'Happy 1 year, my love 💞' : `Happy ${n} years, my love 💞`),
+    },
+    together: {
+      title: 'Our days',
+      lead: 'Together for',
+      days: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`,
+      hours: (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`,
+      minutes: (n: number) => `${n} ${n === 1 ? 'minute' : 'minutes'}`,
+      seconds: (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`,
+      since: 'Since 19 June 2026, 23:46',
+      line: 'And I love you so much more with every one of them.',
+    },
+    credits: {
+      title: 'Made with love',
+      headline: 'Made with love by Nirsh, for Shady',
+      line: 'Every little corner of this app was made thinking of you.',
+      text: 'Text Nirsh',
+      whatsapp: 'WhatsApp',
+    },
+    secrets: {
+      found: (n: number, total: number) => `Secrets found: ${n}/${total}`,
+      help: 'There are more hiding. Nirsh never tells where.',
+      allowShake: 'Allow shake',
+      shakeOn: 'Shake is on',
+    },
+    a11y: { hearts: 'Hearts' },
+  },
+
   toast: {
     updateReady: 'New version ready',
     refresh: 'Refresh',

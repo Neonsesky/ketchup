@@ -12,6 +12,9 @@ import { IconCheck, IconDrop } from 'src/ui/icons';
 import { Aubergine } from 'src/ui/Aubergine';
 import { lowRisk as calcLowRisk } from 'src/core/lowrisk';
 import { findPatterns, forYou as calcForYou } from 'src/core/learn';
+import { Greeting } from 'src/eggs/Greeting';
+import { EggMark } from 'src/eggs/EggMark';
+import { DialEgg } from 'src/eggs/DialEgg';
 import { LogSheet, type LogMode } from './LogSheet';
 import { QuickLog } from './QuickLog';
 import './Today.css';
@@ -144,13 +147,14 @@ export default function Today() {
     <div class="today">
       <header class="today__head">
         <div class="today__meta">
-          <p class="today__date">{fmtLong(today)}</p>
+          <div class="today__lead"><EggMark size={28} /><p class="today__date">{fmtLong(today)}</p></div>
           <SyncChip />
         </div>
-        <h1 class="today__hi">{T.hi(T.greeting(hour), BRAND.nickname)}</h1>
+        <Greeting today={today} text={T.hi(T.greeting(hour), BRAND.nickname)} />
       </header>
 
       <section class="today__hero" aria-label={COPY.nav.today}>
+        <DialEgg>
         <CycleDial
           today={today}
           cycleDay={empty ? null : p.cycleDay}
@@ -182,6 +186,7 @@ export default function Today() {
             </>
           )}
         </CycleDial>
+        </DialEgg>
 
         {empty && <p class="today__hint">{COPY.today.noData}</p>}
         {!empty && !open && p.confidence !== 'ok' && <p class="today__hint">{p.confidence === 'none' ? COPY.today.firstGuess : COPY.today.lowConfidence}</p>}

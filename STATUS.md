@@ -124,3 +124,11 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - `reminder.test` takes optional `kind` (Settings button sends `textme`); new `reminder.testNow` (1 min ahead, default kind textme). mock-server mirrors both.
 - Tests: tsc clean; vitest 268 pass; node --test 80 pass; playwright 5 pass; build ok.
 - Gaps: "never two from the same pool in a row" is enforced within a day (comfort, textme, comfort) and by the last-6 line memory, not across the 20:30 -> next 11:00 boundary. Existing protocol/reminders tests set comfort:false in their base payloads so they keep checking the old kinds. Redeploy of Code.gs needed.
+
+## W9 — Easter eggs for Shady + tiny 🍆 (done)
+- Calendar: lower-risk marker now 9px, top-right of the cell, opacity .85, on every lower-risk day (24 in view in demo at 320 and 390); legend unchanged.
+- src/eggs/**: letter (long-press logo/wordmark), blush x7, anniversary greeting + once-a-day burst, long-press greeting = love clock, hearts rain (shake or triple-tap dial), 11:11 wish, day-one sweet toast, credits (5 taps on version), "Secrets found: n/6" row after first find. Mounted inside the unlocked shell only. All copy in COPY.eggs (brand.ts; letter marked "Nirsh: write your own letter here").
+- Phone number is NOT in src: Text/WhatsApp buttons read settings.partnerPhone and hide when unset. iOS shake permission is requested only from the "Allow shake" button in the secrets row.
+- Reduced motion: still hearts instead of rain/bursts, letter skips the unfold.
+- Tests: tests/unit/eggs.test.ts, tests/e2e/eggs.spec.ts. Shots: shots/w9/. Lighthouse a11y 100 (demo Today).
+- Gaps: sloplint not installed (not run). Lighthouse run only on Today. Shake untested on a real device. Day-one toast replaces the old startedToast text for today and back-dated starts.
