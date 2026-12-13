@@ -19,8 +19,8 @@ export default defineConfig({
         scope: '/ketchup/',
         display: 'standalone',
         // placeholders: W1a to confirm against tokens.css
-        theme_color: '#C8281E',
-        background_color: '#FBF4EA',
+        theme_color: '#C92A18',
+        background_color: '#FBF3E6',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
