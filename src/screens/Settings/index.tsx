@@ -4,7 +4,7 @@ import { exportCSV, importCSV, periods, days, pending, settings, syncMessage, sy
 import { openDB } from 'src/data/db';
 import { parseCSV, type ParsedCSV } from 'src/data/csv';
 import { today } from 'src/core/dates';
-import { COPY, BRAND } from 'src/brand';
+import { COPY } from 'src/brand';
 import { Icon, IconBell, IconCheck, IconChevronRight, IconDownload, IconInfo, IconLock, IconSync, IconTrash, IconUpload } from 'src/ui/icons';
 import pkg from '../../../package.json';
 import { Sheet } from 'src/app/Sheet';
@@ -15,6 +15,8 @@ import { PinPrompt } from 'src/security/PinPrompt';
 import { biometricAvailable, enrollBiometric } from 'src/security/biometric';
 import type { LockAfter } from 'src/security/vault';
 import { SecretsRow, VersionTap } from 'src/eggs/SettingsEggs';
+import { EggMark } from 'src/eggs/EggMark';
+import { togetherFor } from 'src/eggs/logic';
 import { InstallBody, useInstall } from './install';
 import './settings.css';
 
@@ -382,8 +384,13 @@ export default function Settings() {
 
       <Group id="g-about" title={COPY.settings.about}>
         <div class="set-about">
-          <p class="set-about-name display">{BRAND.name}</p>
-          <p class="set-about-line">{T.madeFor}</p>
+          <div class="set-about-card">
+            <EggMark size={44} class="set-about-mark" />
+            <p class="set-about-name display">{COPY.settings.aboutNote.title}</p>
+            <p class="set-about-body">{COPY.settings.aboutNote.body}</p>
+            <p class="set-about-together">{COPY.settings.aboutNote.together(togetherFor(Date.now()).days)}</p>
+          </div>
+          <p class="set-about-meta">{COPY.settings.aboutNote.footer}</p>
           <VersionTap text={COPY.settings.version(pkg.version)} />
           <p class="set-about-priv">{COPY.settings.privacyLine}</p>
         </div>

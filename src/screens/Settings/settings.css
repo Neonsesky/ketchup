@@ -137,3 +137,8 @@
 .set-select[type='tel'] { width: min(11rem, 44vw); }
 .set-select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .set-honest p { margin: var(--sp-2) 0 0; }
+
+.set-about-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-5); margin-bottom: var(--sp-4); border-radius: 20px; background: color-mix(in oklab, var(--primary) 8%, var(--surface, transparent)); }
+.set-about-card .set-about-name { font-size: var(--fs-lg, 1.25rem); margin-top: var(--sp-1); }
+.set-about-body { color: var(--ink-2); line-height: 1.5; max-width: 40ch; }
+.set-about-together { font-size: var(--fs-sm); font-weight: 700; color: var(--primary-ink); margin-top: var(--sp-1); }

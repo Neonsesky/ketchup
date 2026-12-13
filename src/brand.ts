@@ -376,6 +376,13 @@ export const COPY = {
     eraseConfirm: 'Erase all data on this device?',
     eraseConfirmBody: 'Your synced Sheet is not touched.',
     about: 'About',
+    // Nirsh: edit the About note here.
+    aboutNote: {
+      title: 'Made for one person only',
+      body: 'Ketchup was made by Nirsh for his Shady, so you never have to keep track alone. Every little note, every reminder and every 🍆 is here because he loves you so much.',
+      together: (days: number) => `Together since 19 June 2026 · ${days.toLocaleString('en')} ${days === 1 ? 'day' : 'days'} and counting 💞`,
+      footer: 'Handmade with hugs and kisses in Dubai',
+    },
     privacyLine: 'Your data lives on this device and in your own Google Sheet. No accounts, no tracking.',
     version: (v: string) => `Version ${v}`,
     installTitle: 'Install Ketchup',
