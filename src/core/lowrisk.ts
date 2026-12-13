@@ -49,9 +49,9 @@ export function lowRisk(periods: Period[], settings: Settings, pred: Prediction,
   const fertileTo = longest - 11;
   const len = pred.avgCycle;
   const days: ISODate[] = [];
-  // Current and next predicted cycle only. Odd cycle days from day 1, outside the fertile days.
+  // Current and next predicted cycle only. Every cycle day outside the fertile days.
   for (const start of [lastCycle.start, pred.nextStart]) {
-    for (let n = 1; n < len; n += 2) {
+    for (let n = 1; n <= len; n += 1) {
       if (n >= fertileFrom && n <= fertileTo) continue;
       const d = addDays(start, n - 1);
       if (d < todayISO) continue;
