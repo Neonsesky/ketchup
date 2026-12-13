@@ -109,3 +109,10 @@ Notes: Settings "Replay intro" sets onboarded=false (copy key COPY.settings.repl
 - Tests: vitest 249/249 (12 files), tsc clean, playwright 5/5, build ok (59 kB gzip JS), Lighthouse a11y 100 (Today, demo).
 - Shots: shots/w6/before and shots/w6/after (320/390/430/1280 light, 390 dark); script shots/w6/shoot.mjs.
 - Gaps: sloplint not installed here, so not run. Emoji not checked on a real Android device (CSS stack lists Noto Color Emoji). Lighthouse only on Today.
+
+## W7 Reminder notifications "from Nirsh"
+- Lower-risk tests rewritten for the contiguous rule (+ consecutive 20/21/22 test); lowRisk gained `nextRunStart`. Committed separately.
+- Code.gs: `REMINDERS` pools at top; timed 15-min events at reminder hour, popup 0, tagged `ketchup`/`ketchup_kind`; kinds due/arrived/late/checkin/end/lowrisk; one per day, 21-day horizon; rotation (no repeat of last 3) in Script Properties; payload stored (`LAST_PAYLOAD`) for the 8am refresh; `reminder.test` action. Mock server reuses the real planner.
+- Client: `src/data/reminders.ts` payload builder, `sendTestReminder`, Settings → Reminders (time, per-kind toggles with examples, test button, iPhone/Android setup copy). SETUP.md + PROTOCOL.md updated.
+- Tests: vitest 262 pass; apps-script node --test 66 pass; tsc clean; build ok; playwright 5 pass.
+- Gaps: real CalendarApp untested (fake calendar only) — redeploy script and use the test button on her phone. reminderHour is per device (not in synced settings). The test-sent note shows at the bottom of Settings.

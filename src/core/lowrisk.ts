@@ -23,11 +23,14 @@ export interface LowRiskResult {
   today: boolean;
   /** First lower-risk date after today (when today is not one). */
   nextDay: ISODate | null;
+  /** First day (today or later) that begins a run of lower-risk days, i.e. the day after the fertile days end.
+   *  Mid-run days are not starts. Used to schedule the reminder. Null unless ready. */
+  nextRunStart: ISODate | null;
 }
 
 export function lowRisk(periods: Period[], settings: Settings, pred: Prediction, todayISO: ISODate): LowRiskResult {
   const res = (status: LowRiskStatus, extra: Partial<LowRiskResult> = {}): LowRiskResult => ({
-    status, have: 0, need: LOWRISK_MIN_CYCLES, fertileFrom: null, fertileTo: null, days: [], today: false, nextDay: null, ...extra,
+    status, have: 0, need: LOWRISK_MIN_CYCLES, fertileFrom: null, fertileTo: null, days: [], today: false, nextDay: null, nextRunStart: null, ...extra,
   });
   if (!settings.showLowRisk) return res('off');
 
@@ -49,8 +52,14 @@ export function lowRisk(periods: Period[], settings: Settings, pred: Prediction,
   const fertileTo = longest - 11;
   const len = pred.avgCycle;
   const days: ISODate[] = [];
+  const runStarts: ISODate[] = [];
   // Current and next predicted cycle only. Every cycle day outside the fertile days.
   for (const start of [lastCycle.start, pred.nextStart]) {
+    const runDay = fertileTo + 1; // the day after the fertile days: a run begins here
+    if (runDay <= len) {
+      const rs = addDays(start, runDay - 1);
+      if (rs >= todayISO && !(start === lastCycle.start && rs >= pred.nextStart)) runStarts.push(rs);
+    }
     for (let n = 1; n <= len; n += 1) {
       if (n >= fertileFrom && n <= fertileTo) continue;
       const d = addDays(start, n - 1);
@@ -62,7 +71,7 @@ export function lowRisk(periods: Period[], settings: Settings, pred: Prediction,
   days.sort();
   const isToday = days.includes(todayISO);
   const nextDay = days.find((d) => d > todayISO) ?? null;
-  return res('ready', { have, fertileFrom, fertileTo, days, today: isToday, nextDay: isToday ? null : nextDay });
+  return res('ready', { have, fertileFrom, fertileTo, days, today: isToday, nextDay: isToday ? null : nextDay, nextRunStart: runStarts.sort()[0] ?? null });
 }
 
 /** Lower-risk lookup used by the calendar and dial. */

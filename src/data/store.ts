@@ -3,6 +3,8 @@ import { DEFAULT_SETTINGS, SYNCED_SETTINGS } from 'src/core/defaults';
 import { today as localToday } from 'src/core/dates';
 import { addPastPeriod, dedupePeriods, deletePeriod, endPeriod, removePeriodDay, startPeriod } from 'src/core/merge';
 import { predict } from 'src/core/predict';
+import { lowRisk } from 'src/core/lowrisk';
+import { buildReminderPayload } from './reminders';
 import type { DayLog, ISODate, Period, Prediction, Settings } from 'src/core/types';
 import { parseCSV, toCSV } from './csv';
 import { openDB, memoryDB, type DB } from './db';
@@ -187,7 +189,7 @@ export function createStore(opts: StoreOptions = {}) {
       if (['unauthorized', 'error', 'locked'].includes(syncState.value)) syncState.value = 'idle';
     }
     await enqueue(ops);
-    if ('syncUrl' in patch || 'syncKey' in patch) scheduleSync();
+    if ('syncUrl' in patch || 'syncKey' in patch || 'reminderHour' in patch || 'reminderKinds' in patch) scheduleSync();
   }
 
   /** Revert one action: by token (the one a toast was shown for) or, with no argument, the latest. Only rows the action
@@ -286,12 +288,24 @@ export function createStore(opts: StoreOptions = {}) {
 
   async function calendarSync(c: Conn) {
     const p = prediction.value;
-    const payload = { nextStart: p.nextStart, windowStart: p.windowStart, windowEnd: p.windowEnd, lateBy: p.lateBy, remindersOn: settings.value.remindersOn };
+    const payload = buildReminderPayload({
+      periods: allPeriods.value, days: allDays.value, settings: settings.value, prediction: p,
+      lowRisk: lowRisk(allPeriods.value, settings.value, p, todayISO.value), today: todayISO.value,
+    });
     const sig = JSON.stringify(payload);
     const meta = (await db.get('meta')) ?? {};
     if (meta.lastCalendar === sig || (!settings.value.remindersOn && meta.lastCalendar === undefined)) return;
     const r = await rpc(c, 'calendar.sync', payload);
     if (r.ok) await db.set('meta', { ...meta, lastCalendar: sig });
+  }
+
+  /** Settings → Reminders → "Send me a test reminder": the script drops a calendar event two minutes from now. */
+  async function sendTestReminder(): Promise<{ ok: boolean; message: string }> {
+    const c = conn();
+    if (!c) return { ok: false, message: 'Set up sync first.' };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, message: 'You are offline.' };
+    const r = await rpc(c, 'reminder.test');
+    return r.ok ? { ok: true, message: '' } : { ok: false, message: r.kind === 'error' && /Unknown action/i.test(r.message) ? 'Update the script (see SETUP.md) to use test reminders.' : r.message };
   }
 
   function syncNow(): Promise<void> {
@@ -384,7 +398,7 @@ export function createStore(opts: StoreOptions = {}) {
     // state
     periods, days, settings, prediction, syncState, syncMessage, pending, ready, canUndo, todayISO, demo,
     // actions
-    init, logStart, logEnd, addPast, updatePeriod, removePeriod, removeDay, batch, undo, saveDay, updateSettings, syncNow, exportCSV, importCSV,
+    init, logStart, logEnd, addPast, updatePeriod, removePeriod, removeDay, batch, undo, saveDay, updateSettings, sendTestReminder, syncNow, exportCSV, importCSV,
     refreshToday, attachBrowserHooks,
     /** test/debug: pending outbox entries */
     outboxEntries: (): OutboxEntry[] => outbox.all(),
@@ -400,7 +414,7 @@ export const store: Store = createStore({ demo: wantsDemo, autoSync: true, ...(w
 
 export const {
   periods, days, settings, prediction, syncState, syncMessage, pending, ready, canUndo, todayISO,
-  logStart, logEnd, addPast, updatePeriod, removePeriod, removeDay, batch, undo, saveDay, updateSettings, syncNow, exportCSV, importCSV,
+  logStart, logEnd, addPast, updatePeriod, removePeriod, removeDay, batch, undo, saveDay, updateSettings, sendTestReminder, syncNow, exportCSV, importCSV,
 } = store;
 
 /** Call once at startup (main.tsx). */

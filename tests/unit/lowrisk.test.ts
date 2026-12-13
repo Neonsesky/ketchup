@@ -153,3 +153,23 @@ describe('lowRisk: safety stops', () => {
     expect(lowRisk(h.periods, { ...settings, showLowRisk: true }, pred, h.today).status).toBe('locked');
   });
 });
+
+describe('lowRisk: nextRunStart (for reminders)', () => {
+  it('is the first day after the fertile days, not a mid-run day', () => {
+    const { r, last } = run(six, 3); // cycle day 4, fertile 10..17
+    expect(r.nextRunStart).toBe(addDays(last, 17)); // day 18
+  });
+  it('is the same run start even while today is inside the run', () => {
+    const { r, last } = run(six, 20); // cycle day 21, in the run that began on day 18
+    expect(r.today).toBe(true);
+    expect(r.nextRunStart).toBe(addDays(last, 28 + 17)); // the next cycle's day 18
+  });
+  it('is null when lower-risk days are not available', () => {
+    expect(run(six, 3, { showLowRisk: false }).r.nextRunStart).toBeNull();
+    expect(run([28, 28, 28], 3).r.nextRunStart).toBeNull();
+  });
+  it('today counts when the run starts today', () => {
+    const { r, today } = run(six, 17); // cycle day 18
+    expect(r.nextRunStart).toBe(today);
+  });
+});

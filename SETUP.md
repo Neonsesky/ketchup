@@ -38,7 +38,17 @@ You only do this once.
 21. Turn on notifications for it:
    - iPhone: Settings, Calendar, Accounts, Add Account, Google, sign in, and make sure Calendars is switched on. Then open the Calendar app, tap Calendars at the bottom, and tick **Ketchup**. Finally Settings, Notifications, Calendar, Allow Notifications.
    - Android: open Google Calendar, Menu, Settings, tap your account, then **Ketchup**, then Event notifications. Choose Alerts. Also check Settings, Apps, Calendar, Notifications are allowed.
-   - Both: each "Ketchup is due" event carries its own reminder, 1 day before at 9am.
+   - Both: each reminder is a short event on the Ketchup calendar with a popup at the start, so the notification text is the message.
+22. In Settings, Reminders, tap **Send me a test reminder**. A notification should arrive in about two minutes. If it doesn't, redo step 21.
+
+What you get (each can be switched off in Settings, Reminders; the time defaults to 9:00 and can be changed there):
+   - The day before it is due, and on the day: "has it arrived?"
+   - When it is late: every second day, four times at most, then it stops.
+   - Check-in on period days 2 and 3 (off by default).
+   - "Is it over?" the day after your usual length, if the period is still open.
+   - The morning the next run of 🍆 days starts (an estimate, not birth control).
+
+The lines come from the `REMINDERS` list at the very top of Code.gs. Add your own there (keep them under about 70 characters), Save, and redeploy: Deploy, Manage deployments, Edit, New version. After updating the script, open Ketchup and change nothing: the next sync reschedules.
 
 ## Updating the script later (needed for the security update)
 1. Open the sheet, Extensions, Apps Script, replace everything in Code.gs with the new `apps-script/Code.gs`, Save.

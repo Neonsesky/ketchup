@@ -2,14 +2,23 @@
 // Ketchup mock Apps Script server: same protocol as Code.gs, in memory, zero dependencies.
 // Env: MOCK_PORT (default 8787), APP_KEY (default below, must be 24+ chars like the real script). Binds 127.0.0.1 only.
 import http from 'node:http';
+import vm from 'node:vm';
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+
+// The mock schedules with the real planner from Code.gs (loaded in a vm; Code.gs has no top-level side effects),
+// so the two can never disagree about which reminder fires on which day.
+const gs = vm.createContext({});
+vm.runInContext(fs.readFileSync(new URL('./Code.gs', import.meta.url), 'utf8'), gs, { filename: 'Code.gs' });
+const pad2 = (n) => String(n).padStart(2, '0');
+const localIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 const VERSION = '1.1.0';
 const DEFAULT_KEY = 'ketchup-test-key-0123456789abcdef';
 const MIN_KEY_LEN = 24, MAX_FAILS = 10, FAIL_WINDOW_MS = 3600000, LOCK_MS = 3600000, MAX_BODY = 1048576;
 
 export function createMock({ key = DEFAULT_KEY, clock = Date.now } = {}) {
-  const state = { periods: new Map(), days: new Map(), settings: new Map(), calendar: { calls: [], current: null }, log: [] };
+  const state = { periods: new Map(), days: new Map(), settings: new Map(), calendar: { calls: [], current: null, test: null }, log: [] };
   let lastStamp = '';
   const now = () => {
     let t = new Date().toISOString();
@@ -95,21 +104,41 @@ export function createMock({ key = DEFAULT_KEY, clock = Date.now } = {}) {
         return { ok: true, server_time: t, applied, rejected };
       }
       case 'calendar.sync': {
-        const { nextStart = null, windowStart = null, windowEnd = null, lateBy = 0, remindersOn } = req;
-        const on = remindersOn !== false && remindersOn !== 'false';
-        const prev = state.calendar.current || { events: [] };
+        const t = new Date(clock());
+        const payload = { ...req };
+        delete payload.key; delete payload.action;
+        const h = Number(payload.reminderHour);
+        const sheetHour = Number(state.settings.get('reminderHour')?.value);
+        const hour = Number.isInteger(h) && h >= 0 && h <= 23 ? h : Number.isInteger(sheetHour) && sheetHour >= 0 && sheetHour <= 23 ? sheetHour : 9;
+        payload.reminderHour = hour;
+        const plan = JSON.parse(JSON.stringify(gs.planReminders_(payload, localIso(t), t.getHours() * 60 + t.getMinutes())));
+        const prev = state.calendar.current?.events ?? [];
+        const k = (e) => `${e.date}|${e.kind}|${e.hour}`;
         const events = [];
-        if (on && windowStart && windowEnd && windowEnd >= windowStart)
-          events.push({ title: 'Ketchup is due', start: windowStart, end: windowEnd, reminderMinutesBefore: 900 });
-        if (on && Number(lateBy) > 0) events.push({ title: 'Ketchup is running late', start: 'today', end: 'today', reminderMinutesBefore: null });
-        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         let created = 0, removed = 0;
-        for (const e of events) if (!prev.events.some((p) => same(p, e))) created++;
-        for (const p of prev.events) if (!events.some((e) => same(p, e))) removed++;
-        state.calendar.current = { nextStart, windowStart, windowEnd, lateBy: Number(lateBy) || 0, remindersOn: on, events };
-        state.calendar.calls.push({ windowStart, windowEnd, lateBy: Number(lateBy) || 0, remindersOn: on, created, removed });
+        for (const e of plan) {
+          const old = prev.find((p) => k(p) === k({ ...e, hour }));
+          if (old) { events.push(old); continue; }
+          if (e.passed) continue;
+          const pool = gs.REMINDERS[e.kind];
+          events.push({ date: e.date, kind: e.kind, hour, minutes: 15, popupMinutes: 0, title: pool[Math.floor(Math.random() * pool.length)] });
+          created++;
+        }
+        removed = prev.filter((p) => !events.includes(p)).length;
+        const on = payload.remindersOn !== false && payload.remindersOn !== 'false';
+        state.calendar.current = { ...payload, remindersOn: on, events };
+        state.calendar.calls.push({ ...payload, remindersOn: on, created, removed });
         state.log.push({ timestamp: now(), action: 'calendar.sync', detail: `created=${created} removed=${removed}` });
         return { ok: true, created, removed };
+      }
+      case 'reminder.test': {
+        const kinds = Object.keys(gs.REMINDERS);
+        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        const pool = gs.REMINDERS[kind];
+        const at = new Date(clock() + 2 * 60000).toISOString();
+        state.calendar.test = { title: pool[Math.floor(Math.random() * pool.length)], at, popupMinutes: 0 };
+        state.log.push({ timestamp: now(), action: 'reminder.test', detail: 'created=1' });
+        return { ok: true, created: 1, at };
       }
       case 'debug.state':
         return { ok: true, periods: [...state.periods.values()], days: [...state.days.values()], settings: Object.fromEntries([...state.settings].map(([k, v]) => [k, v.value])), calendar: state.calendar, log: state.log };

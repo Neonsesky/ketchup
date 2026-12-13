@@ -241,6 +241,23 @@ describe.skipIf(!hasMock)('sync against the mock Apps Script server', () => {
     const cal = (mockState as unknown as { calendar?: unknown }).calendar as { calls: unknown[] } | undefined;
     expect(cal?.calls.length ?? 0).toBeGreaterThan(0);
   });
+
+  it('calendar.sync carries the reminder state, and the test button reaches the script', async () => {
+    const s = await connected();
+    await s.addPast('2026-01-01', '2026-01-05');
+    await s.updateSettings({ remindersOn: true, reminderHour: 18, reminderKinds: { due: true, late: false, checkin: true, end: true, lowrisk: true } });
+    await s.syncNow();
+    await new Promise((r) => setTimeout(r, 100));
+    const cal = (mockState as unknown as { calendar: { calls: Record<string, unknown>[]; test: { title: string } | null } }).calendar;
+    const last = cal.calls[cal.calls.length - 1];
+    expect(last).toMatchObject({ periodOngoing: false, openPeriodStart: null, reminderHour: 18, remindersOn: true });
+    expect(last.reminderKinds).toEqual({ due: true, late: false, checkin: true, end: true, lowrisk: true });
+    expect(last).toHaveProperty('lastLogDate', '2026-01-05');
+    expect(last).toHaveProperty('lowRiskStart');
+    const r = await s.sendTestReminder();
+    expect(r).toEqual({ ok: true, message: '' });
+    expect(cal.test?.title).toBeTruthy();
+  });
 });
 
 describe('backoff', () => {

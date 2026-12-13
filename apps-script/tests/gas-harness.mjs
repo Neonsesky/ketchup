@@ -34,15 +34,20 @@ function fakeSheet(name) {
 
 function fakeCalendar(name, DAY = 86400000) {
   const events = [];
-  const mk = (title, start, end) => {
-    const ev = { title, start, end: end || new Date(start.getTime() + DAY), tags: {}, reminders: [], deleted: false };
+  const mk = (title, start, end, allDay) => {
+    const ev = { title, start, end: end || new Date(start.getTime() + (allDay ? DAY : 900000)), allDay, tags: {}, reminders: [], description: '', deleted: false };
     const api = {
       raw: ev,
       getTag: (k) => ev.tags[k] || '',
       setTag(k, v) { ev.tags[k] = v; return api; },
-      isAllDayEvent: () => true,
+      isAllDayEvent: () => ev.allDay,
       getAllDayStartDate: () => ev.start,
       getAllDayEndDate: () => ev.end,
+      getStartTime: () => ev.start,
+      getEndTime: () => ev.end,
+      getTitle: () => ev.title,
+      getDescription: () => ev.description,
+      setDescription(d) { ev.description = d; return api; },
       removeAllReminders() { ev.reminders = []; return api; },
       addPopupReminder(m) { ev.reminders.push(m); return api; },
       deleteEvent() { ev.deleted = true; events.splice(events.indexOf(api), 1); },
@@ -53,7 +58,8 @@ function fakeCalendar(name, DAY = 86400000) {
   return {
     name, events,
     getEvents: () => [...events],
-    createAllDayEvent: (t, s, e) => mk(t, s, e),
+    createAllDayEvent: (t, s, e) => mk(t, s, e, true),
+    createEvent: (t, s, e) => mk(t, s, e, false),
   };
 }
 

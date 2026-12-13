@@ -113,17 +113,23 @@ function suite(label, makeBackend) {
     });
 
     test('calendar.sync creates, is idempotent, updates, and removes', async () => {
-      const base = { action: 'calendar.sync', nextStart: '2026-12-20', windowStart: '2026-12-19', windowEnd: '2026-12-22', lateBy: 0, remindersOn: true };
-      assert.deepEqual(await call(base), { ok: true, created: 1, removed: 0 });
-      assert.deepEqual(await call(base), { ok: true, created: 1 - 1, removed: 0 });
-      const moved = await call({ ...base, windowStart: '2026-12-20', windowEnd: '2026-12-23' });
-      assert.deepEqual([moved.created, moved.removed], [1, 1]);
-      const late = await call({ ...base, windowStart: '2026-12-20', windowEnd: '2026-12-23', lateBy: 2 });
-      assert.deepEqual([late.created, late.removed], [1, 0]);
+      const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+      const base = { action: 'calendar.sync', nextStart: day(10), windowStart: day(9), windowEnd: day(12), lateBy: 0, remindersOn: true, reminderHour: 9, reminderKinds: { due: true, late: false, checkin: false, end: true, lowrisk: true } };
+      assert.deepEqual(await call(base), { ok: true, created: 2, removed: 0 }); // due + arrived
+      assert.deepEqual(await call(base), { ok: true, created: 0, removed: 0 });
+      const moved = await call({ ...base, nextStart: day(11), windowStart: day(10), windowEnd: day(13) });
+      assert.deepEqual([moved.created, moved.removed], [2, 2]);
       const off = await call({ ...base, remindersOn: false });
       assert.deepEqual([off.created, off.removed], [0, 2]);
       assert.deepEqual(await call({ ...base, remindersOn: false }), { ok: true, created: 0, removed: 0 });
       await be.afterCalendar?.(call);
+    });
+
+    test('reminder.test creates one event and needs the key', async () => {
+      const r = await call({ action: 'reminder.test' });
+      assert.equal(r.ok, true);
+      assert.equal(r.created, 1);
+      assert.ok(Math.abs(Date.parse(r.at) - (Date.now() + 120000)) < 5000);
     });
   });
 }
@@ -142,7 +148,7 @@ suite('mock server (HTTP)', async () => {
     stop: () => new Promise((r) => server.close(r)),
     afterCalendar: async (call) => {
       const st = await call({ action: 'debug.state' });
-      assert.equal(st.calendar.calls.length, 6);
+      assert.equal(st.calendar.calls.length, 5);
       assert.equal(st.calendar.current.events.length, 0);
       assert.equal(state.log.some((l) => l.action === 'calendar.sync'), true);
     },
@@ -203,34 +209,22 @@ describe('Code.gs specifics', () => {
     assert.equal(typeof g.sheets.Days.grid[1][0], 'string');
   });
 
-  test('calendar: tagged events, 9am-day-before reminder, late event, daily refresh, trigger', async () => {
+  test('calendar: foreign events survive, daily trigger installs once at 8am, log has counts', async () => {
     const g = loadGas();
     g.ctx.setup();
     const key = g.props.APP_KEY;
     const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); const p = (v) => String(v).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; };
-    const r = await g.call({ key, action: 'calendar.sync', nextStart: d(5), windowStart: d(4), windowEnd: d(7), lateBy: 0, remindersOn: true });
-    assert.equal(r.created, 1);
+    const state = { nextStart: d(5), windowStart: d(4), windowEnd: d(7), remindersOn: true, reminderHour: 9 };
+    await g.call({ key, action: 'calendar.sync', ...state });
     const cal = g.calendars[0];
-    const ev = cal.events[0].raw;
-    assert.equal(ev.title, 'Ketchup is due');
-    assert.equal(ev.tags.ketchup, 'due');
-    assert.deepEqual(ev.reminders, [900]);
-    assert.equal((ev.end - ev.start) / 86400000, 4); // inclusive of windowEnd (exclusive end)
-    // a foreign (untagged) event must survive
-    const foreign = cal.createAllDayEvent('Dentist', new Date());
-    await g.call({ key, action: 'calendar.sync', windowStart: d(4), windowEnd: d(7), lateBy: 0, remindersOn: false });
+    cal.createAllDayEvent('Dentist', new Date());
+    await g.call({ key, action: 'calendar.sync', ...state, remindersOn: false });
     assert.deepEqual(cal.events.map((e) => e.raw.title), ['Dentist']);
-    // daily refresh: store prediction, window now passed → late event appears
-    await g.call({ key, action: 'calendar.sync', windowStart: d(-3), windowEnd: d(-1), lateBy: 1, remindersOn: true });
-    assert.deepEqual(cal.events.map((e) => e.raw.title).sort(), ['Dentist', 'Ketchup is due', 'Ketchup is running late']);
-    g.ctx.dailyCalendarRefresh();
-    assert.deepEqual(cal.events.map((e) => e.raw.title).sort(), ['Dentist', 'Ketchup is due', 'Ketchup is running late']);
-    assert.ok(foreign);
     g.ctx.installDailyTrigger();
     g.ctx.installDailyTrigger();
     assert.equal(g.triggers.length, 1);
     assert.equal(g.triggers[0].hour, 8);
     const logText = JSON.stringify(g.sheets.Log.grid);
-    assert.ok(logText.includes('calendar.sync') && logText.includes('daily'));
+    assert.ok(logText.includes('calendar.sync'));
   });
 });

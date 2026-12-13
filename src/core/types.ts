@@ -21,6 +21,8 @@ export interface DayLog {
   updated_at: string;
   deleted: boolean;
 }
+/** Which reminder kinds are on. `due` also covers the "has it arrived?" nudge on the predicted day. */
+export interface ReminderKinds { due: boolean; late: boolean; checkin: boolean; end: boolean; lowrisk: boolean }
 export interface Settings {
   typicalPeriodLength: number;
   typicalCycleLength: number;
@@ -29,6 +31,9 @@ export interface Settings {
   showLowRisk: boolean;
   theme: 'auto' | 'light' | 'dark';
   remindersOn: boolean;
+  /** Hour of day (0-23) the reminder notification fires. Per-device; sent to the script with each calendar sync. */
+  reminderHour: number;
+  reminderKinds: ReminderKinds;
   onboarded: boolean;
   syncUrl: string;
   syncKey: string;

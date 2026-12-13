@@ -7,6 +7,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showLowRisk: true,
   theme: 'auto',
   remindersOn: false,
+  reminderHour: 9,
+  reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true },
   onboarded: false,
   syncUrl: '',
   syncKey: '',

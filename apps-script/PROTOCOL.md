@@ -60,14 +60,26 @@ Rows with `server_updated_at > since` (all when null). Deleted rows are included
 - Writes run under `LockService.getScriptLock()`.
 
 ### calendar.sync
-`{ "key": "K", "action": "calendar.sync", "nextStart": "2026-12-20", "windowStart": "2026-12-19", "windowEnd": "2026-12-22", "lateBy": 0, "remindersOn": true }`
--> `{ "ok": true, "created": 1, "removed": 0 }`
-- Uses own calendar "Ketchup" (created if missing). Only events tagged `ketchup` are ever touched.
-- Keeps exactly one all-day "Ketchup is due" event windowStart..windowEnd inclusive, popup reminder 15 h before midnight = 9am the day before.
-- `lateBy > 0`: one all-day "Ketchup is running late" event today.
-- `remindersOn: false`: all Ketchup events removed.
+`{ "key": "K", "action": "calendar.sync", "nextStart": "2026-12-20", "windowStart": "2026-12-19", "windowEnd": "2026-12-22", "lateBy": 0, "remindersOn": true, "periodOngoing": false, "periodDay": null, "openPeriodStart": null, "avgPeriod": 5, "lastLogDate": "2026-11-26", "lowRiskStart": "2026-12-05", "reminderHour": 9, "reminderKinds": { "due": true, "late": true, "checkin": false, "end": true, "lowrisk": true } }`
+-> `{ "ok": true, "created": 2, "removed": 0 }`
+- Dates are local `YYYY-MM-DD`. Missing/invalid fields mean "not set"; `reminderHour` falls back to a Settings-sheet row `reminderHour`, then 9. Kinds default to `due/late/end/lowrisk` on, `checkin` off.
+- Uses own calendar "Ketchup" (created if missing). Only events tagged `ketchup=1` are ever touched (all-day events from older versions carry the tag too and are replaced).
+- Each reminder is a 15 minute TIMED event at the reminder hour (script time zone) with one popup at 0 minutes, so the notification text is the event title. Tags: `ketchup=1`, `ketchup_kind=<kind>`. Description: one more line from the same pool, `Estimate only — not birth control.` for lowrisk, and `Open Ketchup: https://neonsesky.github.io/ketchup/#/today`.
+- At most one reminder per day, scheduled today..today+21 days. Which kind fires (first match wins):
+  - `arrived` the predicted start day, `due` the day before (both under the `due` toggle; skipped if she has already logged on/after that day)
+  - `late` every 2nd day after `windowEnd` (days 1,3,5,7), 4 at most
+  - `end` the day after `avgPeriod`, while the period is open
+  - `checkin` period days 2 and 3 (off by default)
+  - `lowrisk` the day `lowRiskStart` (not while late)
+- Titles come from the `REMINDERS` object at the top of Code.gs; a line is never one of the last 3 used for its kind (Script Properties `ROT_<kind>`).
+- Today's event is not created once the reminder hour has passed, and one that already fired is kept until the next day.
+- `remindersOn: false`: all tagged events removed and the stored payload cleared.
 - Idempotent: an identical second call returns `created: 0, removed: 0`.
-- The last prediction is saved in Script Properties; `installDailyTrigger()` runs `dailyCalendarRefresh()` at ~8am, recomputing `lateBy` from the stored window.
+- The payload is saved in Script Properties (`LAST_PAYLOAD`); `installDailyTrigger()` runs `dailyCalendarRefresh()` at ~8am and re-plans from it, so reminders keep coming without the app being opened.
+
+### reminder.test
+`{ "key": "K", "action": "reminder.test" }` -> `{ "ok": true, "created": 1, "at": "<ISO time, now + 2 min>" }`
+- Creates one tagged event (`ketchup_kind=test`) two minutes out with a random line and a popup at 0. Replaces the previous test event; normal syncs leave it alone until it is a day old.
 
 ### debug.state (mock only)
 `{ "key": "<mock key>", "action": "debug.state" }` -> `{ ok, periods, days, settings, calendar: { calls, current }, log }`. Real Code.gs answers `bad_request`.

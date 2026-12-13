@@ -10,5 +10,6 @@ export function mk(start: string, end: string | null = null, extra: Partial<Peri
 }
 export const settings: Settings = {
   typicalPeriodLength: 5, typicalCycleLength: 28, showFertile: true, showLowRisk: true, theme: 'auto', remindersOn: false,
+  reminderHour: 9, reminderKinds: { due: true, late: true, checkin: false, end: true, lowrisk: true },
   onboarded: true, syncUrl: '', syncKey: '', lastSyncAt: null,
 };

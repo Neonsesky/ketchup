@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { exportCSV, importCSV, periods, days, pending, settings, syncMessage, syncNow, syncState, undo, updateSettings, store } from 'src/data/store';
+import { exportCSV, importCSV, periods, days, pending, settings, syncMessage, syncNow, syncState, undo, updateSettings, sendTestReminder, store } from 'src/data/store';
 import { openDB } from 'src/data/db';
 import { parseCSV, type ParsedCSV } from 'src/data/csv';
 import { today } from 'src/core/dates';
 import { COPY, BRAND } from 'src/brand';
-import { Icon, IconCheck, IconChevronRight, IconDownload, IconInfo, IconLock, IconSync, IconTrash, IconUpload } from 'src/ui/icons';
+import { Icon, IconBell, IconCheck, IconChevronRight, IconDownload, IconInfo, IconLock, IconSync, IconTrash, IconUpload } from 'src/ui/icons';
 import pkg from '../../../package.json';
 import { Sheet } from 'src/app/Sheet';
 import { connectCheck } from 'src/data/connect';
@@ -108,6 +108,9 @@ function ActionRow({ icon, title, help, onClick, danger, trailing }: { icon: Com
     </button>
   );
 }
+
+const REMINDER_KINDS = ['due', 'late', 'checkin', 'end', 'lowrisk'] as const;
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'am' : 'pm'}`;
 
 /* ---------- page ---------- */
 const isSyncUrl = (u: string) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || /^http:\/\/127\.0\.0\.1[:/]/.test(u);
@@ -294,6 +297,33 @@ export default function Settings() {
         <Row icon="bell" title={COPY.settings.remindersOn} help={configured ? COPY.settings.remindersHelp : `${COPY.settings.remindersHelp} ${COPY.settings.remindersNeedSync}`} id="h-remind">
           <Switch on={s.remindersOn && configured} disabled={!configured} onChange={(v) => void updateSettings({ remindersOn: v })} label={COPY.settings.remindersOn} describedBy="h-remind" />
         </Row>
+        {s.remindersOn && configured && (<>
+          <Row title={COPY.settings.remindersTime} help={COPY.settings.remindersTimeHelp} id="h-remind-time">
+            <select class="set-select" aria-label={COPY.settings.remindersTime} aria-describedby="h-remind-time" value={s.reminderHour}
+              onChange={(e) => void updateSettings({ reminderHour: Number((e.currentTarget as HTMLSelectElement).value) })}>
+              {Array.from({ length: 24 }, (_, h) => <option value={h}>{hourLabel(h)}</option>)}
+            </select>
+          </Row>
+          {REMINDER_KINDS.map((k) => {
+            const [title, example, extra] = COPY.settings.remindersKinds[k];
+            return (
+              <Row title={title} help={[COPY.settings.remindersExample(example), extra].filter(Boolean).join(' ')} id={`h-rk-${k}`}>
+                <Switch on={s.reminderKinds[k]} label={title} describedBy={`h-rk-${k}`}
+                  onChange={(v) => void updateSettings({ reminderKinds: { ...s.reminderKinds, [k]: v } })} />
+              </Row>
+            );
+          })}
+          <ActionRow icon={<IconBell size={22} />} title={COPY.settings.remindersTest} help={COPY.settings.remindersTestHelp} trailing={<span />}
+            onClick={async () => {
+              const r = await sendTestReminder();
+              setNote({ text: r.ok ? COPY.settings.remindersTestSent : r.message });
+            }} />
+          <div class="set-honest">
+            <strong>{COPY.settings.remindersSetupTitle}</strong>
+            <p>{COPY.settings.remindersSetupPhone}</p>
+            <p>{COPY.settings.remindersSetupAndroid}</p>
+          </div>
+        </>)}
       </Group>
 
       <Group id="g-cycle" title={COPY.settings.cycleSection}>

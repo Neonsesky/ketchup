@@ -4,6 +4,47 @@
  * Run setup() once, then deploy as a Web app (Execute as: Me, Access: Anyone).
  */
 
+// ───────────── reminder messages ─────────────
+// Nirsh: add your own lines here. Each list is one kind of reminder; the notification title is one line from it,
+// picked at random (never one of the last 3 used for that kind). Keep lines under ~70 characters so they fit a
+// lock screen. Emoji are fine.
+var REMINDERS = {
+  due: [
+    "Nirsh here: Ketchup's due tomorrow. Chocolate is on standby 🍫",
+    'Weather report from Nirsh: red skies expected tomorrow 🌧️',
+    "Tomorrow's forecast: Ketchup. Hot water bottle on duty, ma'am",
+    'Heads up Shady, Ketchup lands tomorrow. Be nice to yourself',
+    "Nirsh's sixth sense says Ketchup tomorrow. Snacks ready?"
+  ],
+  arrived: [
+    'Has the Ketchup arrived? Tap the big red button 🍅',
+    'Knock knock. Is it Ketchup? Log it, Shady',
+    'Nirsh is asking for science: did it start today?',
+    'Ketchup ETA was today. Has the package been delivered? 📦'
+  ],
+  late: [
+    "Ketchup's fashionably late. Nirsh is pretending not to panic",
+    'Still no Ketchup? Log it when it comes, and breathe 💛',
+    'Ketchup must be stuck in traffic. Let me know when it\'s here',
+    'Running late is very on brand for you, Shady. Log it when it shows'
+  ],
+  checkin: [
+    'How are the cramps treating you? Log it so I know what to bring',
+    'Nirsh checking in: mood, flow, snacks needed? Log it 🫶',
+    'Day 2 vibes check. Tell Ketchup, then tell me'
+  ],
+  end: [
+    "Is it over? Tap 'It's over' and go be free 🕊️",
+    'Nirsh wants to know: are we done with Ketchup this month?',
+    'Did the Ketchup bottle run out? Let the app know'
+  ],
+  lowrisk: [
+    '🍆 days start today 😏 says the app, not Nirsh. Wrap it anyway',
+    'The app says 🍆 season is open. Nirsh is just the messenger 😇',
+    '🍆 days are back. Estimate only, use protection, love you'
+  ]
+};
+
 var VERSION = '1.1.0';
 
 // Optional: choose your own passphrase instead of a generated one. Put 24+ characters between the quotes,
@@ -17,8 +58,14 @@ var LOCK_MS = 3600000;       // lockout length once MAX_FAILS is reached
 var MAX_BODY = 1048576;      // 1 MB
 var CAL_NAME = 'Ketchup';
 var TAG_KEY = 'ketchup';
-var DUE_TITLE = 'Ketchup is due';
-var LATE_TITLE = 'Ketchup is running late';
+var TAG_KIND = 'ketchup_kind';
+var APP_URL = 'https://neonsesky.github.io/ketchup/#/today';
+var HONESTY = 'Estimate only — not birth control.';
+var DEFAULT_HOUR = 9;        // reminder hour; override with the payload's reminderHour or a Settings-sheet row "reminderHour"
+var EVENT_MINUTES = 15;
+var HORIZON_DAYS = 21;       // how far ahead events are created (the 8am refresh tops this up)
+var LATE_MAX = 4;            // "late" nudges: every 2nd day, at most this many
+var DEFAULT_KINDS = { due: true, late: true, checkin: false, end: true, lowrisk: true };
 var DAY_MS = 86400000;
 
 var TABS = {
@@ -105,6 +152,7 @@ function doPost(e) {
       case 'pull': return json_(pull_(req));
       case 'push': return json_(withLock_(function () { return push_(req); }));
       case 'calendar.sync': return json_(withLock_(function () { return calendarSync_(req, true); }));
+      case 'reminder.test': return json_(withLock_(function () { return reminderTest_(); }));
       default: return json_({ ok: false, error: 'bad_request', message: 'Unknown action.' });
     }
   } catch (err) {
@@ -370,16 +418,35 @@ function log_(action, detail) {
 
 // ───────────── calendar ─────────────
 
+function pad2_(n) { return (n < 10 ? '0' : '') + n; }
+
+function validIso_(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+
+function isoAdd_(iso, n) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n));
+  return d.getUTCFullYear() + '-' + pad2_(d.getUTCMonth() + 1) + '-' + pad2_(d.getUTCDate());
+}
+
+/** Whole days from a to b (b - a). */
+function isoDiff_(a, b) {
+  var pa = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a), pb = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b);
+  return Math.round((Date.UTC(Number(pb[1]), Number(pb[2]) - 1, Number(pb[3])) - Date.UTC(Number(pa[1]), Number(pa[2]) - 1, Number(pa[3]))) / DAY_MS);
+}
+
 function parseDay_(s) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
   if (!m) return null;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-function todayDate_() {
-  var iso = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  return parseDay_(iso);
-}
+function clockDate_() { return new Date(nowMs_()); }
+
+function todayIso_() { return Utilities.formatDate(clockDate_(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+
+function isoOf_(date) { return Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+
+function rand_() { return Math.random(); }
 
 function getCalendar_() {
   var found = CalendarApp.getCalendarsByName(CAL_NAME);
@@ -387,60 +454,191 @@ function getCalendar_() {
   return CalendarApp.createCalendar(CAL_NAME);
 }
 
+/** Only events carrying our tag. Anything else in the calendar is never read or touched. */
 function ownEvents_(cal) {
-  var from = new Date(Date.now() - 400 * DAY_MS), to = new Date(Date.now() + 800 * DAY_MS);
+  var now = nowMs_();
+  var from = new Date(now - 400 * DAY_MS), to = new Date(now + 800 * DAY_MS);
   return cal.getEvents(from, to).filter(function (ev) { return ev.getTag(TAG_KEY); });
 }
 
-function sameDay_(a, b) { return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+function settingFromSheet_(key) {
+  try {
+    var t = table_('Settings');
+    for (var i = 0; i < t.rows.length; i++) {
+      if (str_(t.rows[i][t.col.key]) === key) return str_(t.rows[i][t.col.value]);
+    }
+  } catch (e) { /* no sheet yet */ }
+  return '';
+}
 
-/** Brings the calendar in line with a prediction. Idempotent. */
+function validHour_(h) {
+  if (h === null || h === undefined || h === '') return null;
+  var n = Number(h);
+  return isFinite(n) && n >= 0 && n <= 23 && Math.floor(n) === n ? n : null;
+}
+
+/** Hour precedence: payload → Settings sheet row "reminderHour" → 9. */
+function reminderHour_(p) {
+  var h = validHour_(p && p.reminderHour);
+  if (h === null) h = validHour_(settingFromSheet_('reminderHour'));
+  return h === null ? DEFAULT_HOUR : h;
+}
+
+function truthy_(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+
+/** Clean up what the app sent. Unknown or malformed fields become "not set". */
+function normalizeState_(p) {
+  p = p || {};
+  var k = p.reminderKinds && typeof p.reminderKinds === 'object' ? p.reminderKinds : {};
+  var kinds = {};
+  Object.keys(DEFAULT_KINDS).forEach(function (key) {
+    kinds[key] = k[key] === undefined || k[key] === null ? DEFAULT_KINDS[key] : truthy_(k[key]);
+  });
+  var iso = function (v) { return validIso_(v) ? v : null; };
+  var avg = Number(p.avgPeriod);
+  var openStart = iso(p.openPeriodStart);
+  var pd = Number(p.periodDay);
+  return {
+    on: p.remindersOn !== false && p.remindersOn !== 'false',
+    hour: validHour_(p.reminderHour) === null ? DEFAULT_HOUR : validHour_(p.reminderHour),
+    kinds: kinds,
+    nextStart: iso(p.nextStart), windowEnd: iso(p.windowEnd),
+    ongoing: truthy_(p.periodOngoing) && !!openStart,
+    openStart: openStart,
+    periodDay: isFinite(pd) && pd > 0 ? pd : null,
+    avgPeriod: isFinite(avg) && avg >= 1 && avg <= 20 ? Math.round(avg) : 5,
+    lastLogDate: iso(p.lastLogDate), lowRiskStart: iso(p.lowRiskStart)
+  };
+}
+
+/** Which kind (if any) fires on day d. At most one per day; the first match wins. */
+function kindFor_(p, d) {
+  var k = p.kinds;
+  var logged = !!p.lastLogDate && p.lastLogDate >= d; // she has logged something by this day already
+  var late = p.windowEnd ? isoDiff_(p.windowEnd, d) : 0;
+  var pd = p.ongoing ? isoDiff_(p.openStart, d) + 1 : 0;
+  if (k.due && !logged && p.nextStart === d) return 'arrived';
+  if (k.late && !logged && late > 0 && late % 2 === 1 && late <= 2 * LATE_MAX - 1) return 'late';
+  if (k.end && p.ongoing && pd === p.avgPeriod + 1) return 'end';
+  if (k.checkin && !logged && p.ongoing && (pd === 2 || pd === 3)) return 'checkin';
+  if (k.due && p.nextStart && isoAdd_(p.nextStart, -1) === d) return 'due';
+  if (k.lowrisk && p.lowRiskStart === d && !(p.windowEnd && d > p.windowEnd)) return 'lowrisk';
+  return null;
+}
+
+/** Pure: the reminders that should exist, today..today+HORIZON_DAYS. [{ date, kind, passed }] ("passed" = today and the hour is gone). */
+function planReminders_(raw, todayISO, minutesNow) {
+  var p = normalizeState_(raw);
+  var out = [];
+  if (!p.on) return out;
+  for (var i = 0; i <= HORIZON_DAYS; i++) {
+    var d = isoAdd_(todayISO, i);
+    var kind = kindFor_(p, d);
+    if (kind) out.push({ date: d, kind: kind, passed: i === 0 && p.hour * 60 <= minutesNow });
+  }
+  return out;
+}
+
+/** A random line for `kind`, never one of the last 3 used for it (remembered in Script Properties). */
+function pickLine_(kind) {
+  var pool = REMINDERS[kind] || [];
+  if (!pool.length) return '';
+  var props = PropertiesService.getScriptProperties();
+  var recent = [];
+  try { recent = JSON.parse(props.getProperty('ROT_' + kind) || '[]'); } catch (e) { recent = []; }
+  if (!Array.isArray(recent)) recent = [];
+  var keep = Math.min(3, pool.length - 1);
+  recent = recent.slice(Math.max(0, recent.length - keep));
+  var fresh = pool.filter(function (t) { return recent.indexOf(t) < 0; });
+  if (!fresh.length) fresh = pool;
+  var pick = fresh[Math.min(fresh.length - 1, Math.floor(rand_() * fresh.length))];
+  recent.push(pick);
+  props.setProperty('ROT_' + kind, JSON.stringify(recent.slice(-3)));
+  return pick;
+}
+
+/** Event description: one more line from the same pool, the honesty tail for lowrisk, then the link. */
+function describe_(kind, title) {
+  var others = (REMINDERS[kind] || []).filter(function (t) { return t !== title; });
+  var parts = [];
+  if (others.length) parts.push(others[Math.min(others.length - 1, Math.floor(rand_() * others.length))]);
+  if (kind === 'lowrisk') parts.push(HONESTY);
+  parts.push('Open Ketchup: ' + APP_URL);
+  return parts.join('\n\n');
+}
+
+function createReminder_(cal, kind, start, title) {
+  var ev = cal.createEvent(title, start, new Date(start.getTime() + EVENT_MINUTES * 60000));
+  ev.setDescription(describe_(kind, title));
+  ev.setTag(TAG_KEY, '1');
+  ev.setTag(TAG_KIND, kind);
+  ev.removeAllReminders();
+  ev.addPopupReminder(0);
+  return ev;
+}
+
+function startOf_(iso, hour) {
+  var d = parseDay_(iso);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 0, 0);
+}
+
+/** Brings the calendar in line with the app's state. Idempotent: keeps matching events (same day, kind and hour). */
 function calendarSync_(p, doLog) {
+  p = p || {};
   var created = 0, removed = 0;
   var cal = getCalendar_();
-  var events = ownEvents_(cal);
-  var on = p.remindersOn !== false && p.remindersOn !== 'false';
-  var ws = parseDay_(p.windowStart), we = parseDay_(p.windowEnd);
-  var lateBy = Number(p.lateBy) || 0;
-  var today = todayDate_();
+  var now = clockDate_();
+  var hour = reminderHour_(p);
+  var payload = {};
+  Object.keys(p).forEach(function (key) { if (key !== 'key' && key !== 'action') payload[key] = p[key]; });
+  payload.reminderHour = hour;
+  var on = normalizeState_(payload).on;
+  var plan = planReminders_(payload, todayIso_(), now.getHours() * 60 + now.getMinutes());
+  var want = {};
+  plan.forEach(function (e) { want[e.date + '|' + e.kind] = e; });
+  var kept = {};
 
-  var wantDue = on && ws && we && we >= ws;
-  var wantLate = on && lateBy > 0;
-  var dueKept = false, lateKept = false;
-
-  events.forEach(function (ev) {
-    var kind = ev.getTag(TAG_KEY);
-    var keep = false;
-    if (kind === 'due' && wantDue && !dueKept && ev.isAllDayEvent()
-        && sameDay_(ev.getAllDayStartDate(), ws)
-        && sameDay_(new Date(ev.getAllDayEndDate().getTime() - DAY_MS), we)) { keep = true; dueKept = true; }
-    if (kind === 'late' && wantLate && !lateKept && ev.isAllDayEvent() && sameDay_(ev.getAllDayStartDate(), today)) { keep = true; lateKept = true; }
-    if (!keep) { ev.deleteEvent(); removed++; }
+  ownEvents_(cal).forEach(function (ev) {
+    var kind = ev.getTag(TAG_KIND);
+    if (kind === 'test') { // a "send me a test" event: leave it until it is a day old
+      if (ev.getStartTime().getTime() < now.getTime() - DAY_MS) { ev.deleteEvent(); removed++; }
+      return;
+    }
+    if (kind && !ev.isAllDayEvent() && ev.getTag(TAG_KEY) === '1') {
+      var start = ev.getStartTime();
+      var key = isoOf_(start) + '|' + kind;
+      if (want[key] && !kept[key] && start.getTime() === startOf_(want[key].date, hour).getTime()) { kept[key] = true; return; }
+    }
+    ev.deleteEvent(); // stale, moved, duplicate, or the old all-day format
+    removed++;
   });
 
-  if (wantDue && !dueKept) {
-    var endExclusive = new Date(we.getFullYear(), we.getMonth(), we.getDate() + 1);
-    var ev = cal.createAllDayEvent(DUE_TITLE, ws, endExclusive);
-    ev.setTag(TAG_KEY, 'due');
-    ev.removeAllReminders();
-    ev.addPopupReminder(15 * 60); // 1 day before start at 9am (all-day events start at 00:00)
+  plan.forEach(function (e) {
+    if (kept[e.date + '|' + e.kind] || e.passed) return;
+    createReminder_(cal, e.kind, startOf_(e.date, hour), pickLine_(e.kind));
     created++;
-  }
-  if (wantLate && !lateKept) {
-    var le = cal.createAllDayEvent(LATE_TITLE, today);
-    le.setTag(TAG_KEY, 'late');
-    le.removeAllReminders();
-    created++;
-  }
+  });
 
   var props = PropertiesService.getScriptProperties();
-  if (on && wantDue) {
-    props.setProperty('LAST_PREDICTION', JSON.stringify({ nextStart: p.nextStart || null, windowStart: p.windowStart, windowEnd: p.windowEnd, remindersOn: true }));
-  } else if (!on) {
-    props.deleteProperty('LAST_PREDICTION');
-  }
+  if (on) props.setProperty('LAST_PAYLOAD', JSON.stringify(payload));
+  else props.deleteProperty('LAST_PAYLOAD');
   if (doLog) log_('calendar.sync', 'created=' + created + ' removed=' + removed);
   return { ok: true, created: created, removed: removed };
+}
+
+/** "Send me a test reminder": one event two minutes from now with a random line. Replaces the previous test event. */
+function reminderTest_() {
+  var cal = getCalendar_();
+  ownEvents_(cal).forEach(function (ev) { if (ev.getTag(TAG_KIND) === 'test') ev.deleteEvent(); });
+  var kinds = Object.keys(REMINDERS);
+  var kind = kinds[Math.min(kinds.length - 1, Math.floor(rand_() * kinds.length))];
+  var pool = REMINDERS[kind];
+  var title = pool[Math.min(pool.length - 1, Math.floor(rand_() * pool.length))];
+  var start = new Date(nowMs_() + 2 * 60000);
+  var ev = createReminder_(cal, 'test', start, title);
+  ev.setDescription(describe_(kind, title));
+  log_('reminder.test', 'created=1');
+  return { ok: true, created: 1, at: start.toISOString() };
 }
 
 function installDailyTrigger() {
@@ -452,13 +650,11 @@ function installDailyTrigger() {
   return 'ok';
 }
 
+/** Runs from the 8am trigger: schedules from the last state the app sent, so reminders work without opening the app. */
 function dailyCalendarRefresh() {
-  var raw = PropertiesService.getScriptProperties().getProperty('LAST_PREDICTION');
+  var raw = PropertiesService.getScriptProperties().getProperty('LAST_PAYLOAD');
   if (!raw) return 'nothing stored';
   var p = JSON.parse(raw);
-  var we = parseDay_(p.windowEnd);
-  var today = todayDate_();
-  p.lateBy = we && today > we ? Math.round((today - we) / DAY_MS) : 0;
   var res = withLock_(function () { return calendarSync_(p, false); });
   log_('daily', 'created=' + res.created + ' removed=' + res.removed);
   return res;
