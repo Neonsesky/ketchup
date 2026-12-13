@@ -21,5 +21,13 @@ Store API extras: `store`/`createStore(opts)`, `pending` (outbox count), `ready`
 Rules chosen: gaps filtered 15–60 first, then last 6, then IQR (IQR floored at 2d, needs ≥4 values); open period is "forgotten" when today−start > avgPeriod+3; SD is sample SD; ovulation/fertile always computed (UI honours settings.showFertile). Synced settings: typicalPeriodLength, typicalCycleLength, showFertile, remindersOn, onboarded (theme/url/key stay per-device).
 Gaps: no Playwright e2e written/run (not in my scope); two devices that both start a period offline on different ids aren't de-duplicated after pull; calendar.sync fires only on successful sync when payload changed.
 ### Requests
-- W1a: confirm manifest theme_color '#C8281E' / background_color '#FBF4EA' (placeholders in vite.config.ts) and index.html theme-color metas (#FBF4EA light / #1B1210 dark) match tokens.
+- (done) manifest + theme-color metas aligned to tokens.css (#C92A18, #FBF3E6, dark #1D1210).
 - W2a: call nothing but exports of src/data/store; `src/main.tsx` already calls initStore().
+
+## W1a Brand (done)
+- Direction "Diner counter": tomato #C92A18 on cream, ink brown, mustard accent; Bagel Fat One (display) + Figtree (UI), OFL in public/fonts/OFL.txt. Rationale: brand/BRAND.md, brand/board.html.
+- Built: brand/{board.html,brand-sheet.html,logo-*.svg,app-icon.svg,BRAND.md,shots/}, public/icons/* (favicon.svg, 32, 180, 192, 512, maskable-512), src/styles/{tokens,base}.css, src/ui/icons.tsx (36 icons + `Icon name=` lookup, exports `icons`, `IconName`, `IconProps`).
+- Tests run: sloplint --scope component --render on brand-sheet.html: 0 FAIL, 0 WARN (1 waived: 39b, 64px primary Today button). tsc --strict (jsxImportSource preact) on icons.tsx clean. Contrast of all token pairs computed >= 4.9:1 in both themes. Screenshots at 390 and 1280 reviewed; no horizontal overflow.
+- Usage: dark via `data-theme="dark"` on any element (or `auto` on :root follows OS). base.css font urls are `/fonts/...` (Vite adds /ketchup/). Import tokens.css before base.css. Use `.btn`, `.btn--secondary`, `.btn--quiet`, `.visually-hidden`, `.display`.
+- Gaps: not tested inside the real Vite build (no app shell yet); Figtree 600 file shipped but base.css loads 400/500/600/700; PNG icons rendered with Chrome, not run through an optimiser; tokens "auto" block duplicates dark values (CSS can't share them).
+- Requests: index.html needs `<link rel="icon" href="icons/favicon.svg">`, apple-touch-icon, and manifest icons (192, 512, maskable-512); theme-color light #FBF3E6 / dark #1D1210.

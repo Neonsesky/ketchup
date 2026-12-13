@@ -1,0 +1,140 @@
+/* Hallmark · custom direction "Diner Counter" · genre: playful · posture: committed · Bagel Fat One + Figtree · tomato on cream · signature: the Day-N dial numeral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the palette stays close to one red so the mustard accent carries all the variety; kept on purpose */
+/* Hallmark · waive 39b · button.btn is the single primary action · the Ketchup’s here button carries a two-line label (My period started) so it stands as a 64px thumb target on the Today screen */
+/* Ketchup design tokens. Light is default; dark = warm night. data-theme: light | dark | auto (follows OS). */
+:root {
+  /* colour: light */
+  --bg: #FBF3E6;
+  --surface: #FFFAF1;
+  --surface-2: #F4E6D0;
+  --ink: #2B1612;
+  --ink-2: #5C4138;
+  --muted: #76594F;
+  --line: #E4D2B8;
+  --primary: #C92A18;        /* buttons, period fill; white text 5.5:1 */
+  --primary-ink: #B02213;    /* primary-coloured text/links on bg/surface 6.2:1 */
+  --on-primary: #FFFFFF;
+  --accent: #E8AE2B;         /* mustard: highlights, today marker, streaks */
+  --on-accent: #4A3000;
+  --period: #C92A18;
+  --period-soft: #F8D3C8;
+  --on-period-soft: #2B1612;
+  --predicted: #C92A18;      /* used as OUTLINE / dashed ring only */
+  --fertile: #D6E6C6;
+  --on-fertile: #2D5A2B;
+  --success: #2F6B2E;
+  --danger: #A3200F;
+  --focus: #2B1612;
+  --scrim: rgb(43 22 18 / .42);
+  --shadow-1: 0 1px 0 rgb(43 22 18 / .04), 0 1px 3px rgb(43 22 18 / .08);
+  --shadow-2: 0 2px 6px rgb(43 22 18 / .08), 0 10px 24px -6px rgb(43 22 18 / .14);
+  --shadow-sheet: 0 -8px 32px rgb(43 22 18 / .18);
+  --shadow-press: 0 1px 0 rgb(43 22 18 / .25) inset;
+  color-scheme: light;
+
+  /* fonts: self-hosted (public/fonts) */
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --font-ui: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* type scale (px as rem, 16 base) */
+  --fs-xs: .75rem;     /* 12 captions */
+  --fs-sm: .875rem;    /* 14 */
+  --fs-md: 1rem;       /* 16 body, inputs */
+  --fs-lg: 1.1875rem;  /* 19 */
+  --fs-xl: 1.5rem;     /* 24 heading */
+  --fs-2xl: 2rem;      /* 32 screen title */
+  --fs-3xl: 3rem;      /* 48 */
+  --fs-hero: 5rem;     /* 80 "Day 14" numeral */
+  --lh-tight: 1.05;
+  --lh-snug: 1.25;
+  --lh-body: 1.5;
+
+  /* spacing (4px base) */
+  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.25rem;
+  --sp-6: 1.5rem; --sp-8: 2rem; --sp-10: 2.5rem; --sp-12: 3rem; --sp-16: 4rem;
+  --gutter: 1rem;
+
+  /* radii */
+  --r-xs: 6px; --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 32px; --r-pill: 999px;
+  --tap: 44px;
+
+  /* motion */
+  --dur-1: 90ms; --dur-2: 160ms; --dur-3: 260ms; --dur-sheet: 380ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .5, 1);  /* gentle overshoot, transform only */
+
+  /* z-index */
+  --z-base: 0; --z-raised: 10; --z-nav: 100; --z-sheet-scrim: 200; --z-sheet: 210; --z-toast: 300;
+
+  /* layout */
+  --content-max: 520px;
+  --nav-h: 64px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+/* dark: warm night (brown-black, never grey) */
+[data-theme="dark"] {
+  --bg: #1D1210;
+  --surface: #291A16;
+  --surface-2: #35231E;
+  --ink: #FCEEDF;
+  --ink-2: #DCC3B5;
+  --muted: #B49A8D;
+  --line: #4A322B;
+  --primary: #FF6A52;        /* lifted tomato; dark text on it 6.4:1 */
+  --primary-ink: #FF8A74;
+  --on-primary: #2B0E08;
+  --accent: #F2BC3E;
+  --on-accent: #3A2600;
+  --period: #FF6A52;
+  --period-soft: #4A241D;
+  --on-period-soft: #FCEEDF;
+  --predicted: #FF8A74;
+  --fertile: #2C3E26;
+  --on-fertile: #BFE0AE;
+  --success: #8FCB7C;
+  --danger: #FF8E7A;
+  --focus: #FCEEDF;
+  --scrim: rgb(10 4 3 / .62);
+  --shadow-1: 0 1px 0 rgb(0 0 0 / .25);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / .3), 0 10px 24px -6px rgb(0 0 0 / .4);
+  --shadow-sheet: 0 -8px 32px rgb(0 0 0 / .5);
+  --shadow-press: 0 1px 0 rgb(0 0 0 / .35) inset;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #1D1210;
+    --surface: #291A16;
+    --surface-2: #35231E;
+    --ink: #FCEEDF;
+    --ink-2: #DCC3B5;
+    --muted: #B49A8D;
+    --line: #4A322B;
+    --primary: #FF6A52;
+    --primary-ink: #FF8A74;
+    --on-primary: #2B0E08;
+    --accent: #F2BC3E;
+    --on-accent: #3A2600;
+    --period: #FF6A52;
+    --period-soft: #4A241D;
+    --on-period-soft: #FCEEDF;
+    --predicted: #FF8A74;
+    --fertile: #2C3E26;
+    --on-fertile: #BFE0AE;
+    --success: #8FCB7C;
+    --danger: #FF8E7A;
+    --focus: #FCEEDF;
+    --scrim: rgb(10 4 3 / .62);
+    --shadow-1: 0 1px 0 rgb(0 0 0 / .25);
+    --shadow-2: 0 2px 6px rgb(0 0 0 / .3), 0 10px 24px -6px rgb(0 0 0 / .4);
+    --shadow-sheet: 0 -8px 32px rgb(0 0 0 / .5);
+    --shadow-press: 0 1px 0 rgb(0 0 0 / .35) inset;
+    color-scheme: dark;
+  }
+}

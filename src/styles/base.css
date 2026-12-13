@@ -1,0 +1,112 @@
+/* Ketchup base: reset, fonts, mobile-native fixes. Import after tokens.css.
+   Font urls are public-dir absolute (/fonts/..): Vite prefixes them with the base path (/ketchup/). */
+@font-face { font-family: "Bagel Fat One"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/bagel-fat-one-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/figtree-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/fonts/figtree-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/fonts/figtree-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/fonts/figtree-latin-700-normal.woff2") format("woff2"); }
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; -webkit-tap-highlight-color: transparent; }
+
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  height: 100%;
+  background: var(--bg);
+}
+body {
+  overflow-x: clip;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
+  touch-action: manipulation;
+}
+#app, #root { min-height: 100vh; min-height: 100dvh; }
+
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: var(--lh-snug); letter-spacing: .005em; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { font-size: var(--fs-2xl); line-height: var(--lh-tight); }
+h2 { font-size: var(--fs-xl); }
+h3 { font-size: var(--fs-lg); }
+p { text-wrap: pretty; }
+.display { font-family: var(--font-display); font-weight: 400; line-height: var(--lh-tight); font-variant-numeric: lining-nums; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+img, svg, video, canvas { display: block; max-width: 100%; }
+svg { flex: none; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+/* no iOS focus-zoom: inputs are never below 16px */
+input, select, textarea { font-size: max(16px, 1em); }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+a { color: var(--primary-ink); text-underline-offset: .18em; text-decoration-thickness: .08em; }
+ul[role], ol[role], nav ul { list-style: none; padding: 0; }
+[hidden] { display: none !important; }
+
+/* focus: instant, high contrast, two-tone so it shows on red and on cream */
+:focus { outline: none; }
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--bg);
+  transition: none;
+}
+
+/* press base: apply .press to any tappable thing */
+.press, button, [role="button"] {
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.press:active, button:active:not(:disabled), [role="button"]:active { transform: scale(.97); }
+button:disabled, [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+/* primary / secondary / quiet buttons (shared by every screen) */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: var(--tap); padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-md); line-height: 1;
+  background: var(--primary); color: var(--on-primary);
+  box-shadow: var(--shadow-1);
+}
+.btn:hover { background: color-mix(in srgb, var(--primary) 90%, var(--ink)); }
+.btn:active { box-shadow: var(--shadow-press); }
+.btn--secondary { background: var(--surface-2); color: var(--ink); }
+.btn--secondary:hover { background: color-mix(in srgb, var(--surface-2) 88%, var(--ink)); }
+.btn--quiet { background: transparent; color: var(--primary-ink); box-shadow: none; }
+.btn--quiet:hover { background: var(--surface-2); }
+.btn--danger { background: var(--danger); color: var(--bg); }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+::selection { background: var(--period-soft); color: var(--ink); }
+:root { scrollbar-color: var(--line) transparent; }
+
+@media (hover: none) { .btn:hover { background: var(--primary); } .btn--secondary:hover { background: var(--surface-2); } .btn--quiet:hover { background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important; scroll-behavior: auto !important;
+  }
+  .press:active, button:active:not(:disabled), [role="button"]:active { transform: none; }
+}
